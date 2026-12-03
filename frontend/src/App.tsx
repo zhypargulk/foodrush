@@ -1,17 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import './App.css'
 
-function App() {
-  const [apiStatus, setApiStatus] = useState<'loading' | 'ok' | 'error'>('loading')
+async function fetchHealth() {
+  const response = await fetch('/api/v1/health')
+  if (!response.ok) throw new Error('API unavailable')
+  return response.json() as Promise<{ status: string; db: string }>
+}
 
-  useEffect(() => {
-    fetch('/api/v1/health')
-      .then((response) => {
-        if (!response.ok) throw new Error('API unavailable')
-        setApiStatus('ok')
-      })
-      .catch(() => setApiStatus('error'))
-  }, [])
+function App() {
+  const { isPending, isSuccess } = useQuery({ queryKey: ['health'], queryFn: fetchHealth })
 
   return (
     <main className="foodrush-shell">
@@ -20,7 +17,7 @@ function App() {
         <h1>Технический каркас готов</h1>
         <p>React, FastAPI и PostgreSQL подготовлены для дальнейшей реализации.</p>
         <div className="foodrush-status">
-          API: {apiStatus === 'loading' ? 'проверка...' : apiStatus === 'ok' ? 'доступен' : 'недоступен'}
+          API: {isPending ? 'проверка...' : isSuccess ? 'доступен' : 'недоступен'}
         </div>
       </section>
     </main>

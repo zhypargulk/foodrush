@@ -1,0 +1,6 @@
+# Copy to docker-compose.override.yml for local development:
+# exposes PostgreSQL so `uvicorn --reload` on the host can reach it.
+services:
+  db:
+    ports:
+      - "5432:5432"
