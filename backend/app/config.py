@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     seed_admin_email: str = "admin@foodrush.local"
     seed_admin_password: str = "change-me"
     seed_demo_data: bool = True
+    seed_demo_password: str = "demo12345"
 
 
 @lru_cache
