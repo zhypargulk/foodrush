@@ -2,7 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, String, false, func, text, true
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, created_at, updated_at, uuid_pk
 
@@ -41,6 +41,8 @@ class RestaurantManager(Base):
     restaurant_id: Mapped[UUID] = mapped_column(ForeignKey("restaurants.id"), index=True)
     assigned_at: Mapped[datetime] = created_at()
     assigned_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+
+    restaurant: Mapped[Restaurant] = relationship(lazy="raise")
 
 
 class Dish(Base):

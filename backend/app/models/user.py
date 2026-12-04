@@ -3,10 +3,15 @@ from uuid import UUID
 
 from sqlalchemy import CHAR, Enum, ForeignKey, String, Text, true
 from sqlalchemy.dialects.postgresql import CITEXT
-from sqlalchemy.orm import Mapped, mapped_column
+from typing import TYPE_CHECKING
+
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domain.roles import UserRole
 from app.models.base import Base, created_at, updated_at, uuid_pk
+
+if TYPE_CHECKING:
+    from app.models.restaurant import RestaurantManager
 
 
 class User(Base):
@@ -24,6 +29,16 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(server_default=true())
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
+
+    # Loaded explicitly by repositories/users.py; lazy="raise" catches accidental async lazy loads
+    manager_link: Mapped["RestaurantManager | None"] = relationship(
+        foreign_keys="RestaurantManager.user_id", lazy="raise", viewonly=True
+    )
+
+    @property
+    def restaurant_id(self) -> UUID | None:
+        """Restaurant of a MANAGER (A3), None for other roles."""
+        return self.manager_link.restaurant_id if self.manager_link else None
 
 
 class RefreshToken(Base):

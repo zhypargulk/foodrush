@@ -32,9 +32,9 @@ class Forbidden(AppError):
     message = "Недостаточно прав"
 
 
-class Unauthorized(AppError):
+class Unauthenticated(AppError):
     status_code = 401
-    code = "UNAUTHORIZED"
+    code = "UNAUTHENTICATED"
     message = "Требуется вход"
 
 
@@ -42,3 +42,26 @@ class Conflict(AppError):
     status_code = 409
     code = "CONFLICT"
     message = "Конфликт состояния"
+
+
+# Auth errors (section 11.3)
+
+
+class InvalidCredentials(Unauthenticated):
+    code = "INVALID_CREDENTIALS"
+    message = "Неверный email или пароль"
+
+
+class InvalidRefresh(Unauthenticated):
+    code = "INVALID_REFRESH"
+    message = "Сессия истекла, войдите снова"
+
+
+class UserBlocked(Forbidden):
+    code = "USER_BLOCKED"
+    message = "Учётная запись заблокирована"
+
+
+class EmailTaken(Conflict):
+    code = "EMAIL_TAKEN"
+    message = "Этот email уже зарегистрирован"

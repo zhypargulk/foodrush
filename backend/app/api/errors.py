@@ -15,7 +15,7 @@ logger = logging.getLogger("app")
 REQUEST_ID_HEADER = "X-Request-ID"
 
 HTTP_CODES = {
-    401: "UNAUTHORIZED",
+    401: "UNAUTHENTICATED",
     403: "FORBIDDEN",
     404: "NOT_FOUND",
     405: "METHOD_NOT_ALLOWED",
@@ -75,7 +75,11 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
-        fields = [{"loc": list(e["loc"]), "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
+        # details.fields = {"email": "..."} so the frontend can attach messages to form fields
+        fields: dict[str, str] = {}
+        for e in exc.errors():
+            loc = [str(p) for p in e["loc"] if p not in ("body", "query", "path", "header")]
+            fields.setdefault(".".join(loc) or "body", e["msg"].removeprefix("Value error, "))
         return error_response(
             request, 422, "VALIDATION_ERROR", "Проверьте введённые данные", {"fields": fields}
         )
