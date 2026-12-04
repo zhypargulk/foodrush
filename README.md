@@ -52,4 +52,4 @@ npm run gen:api      # типы из OpenAPI в src/api/schema.d.ts
 
 Проверки: `ruff check . && mypy app && pytest` в `backend/` (интеграционным тестам нужен Docker или `TEST_DATABASE_URL` с пустой БД), `npm run lint && npm run build && npm test` в `frontend/`.
 
-Следующий этап разработки: аутентификация (этап 2).
+Следующий этап разработки: каталог ресторанов (этап 3).

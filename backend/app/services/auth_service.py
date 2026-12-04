@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import cache
+from uuid import UUID
 
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
@@ -134,7 +135,7 @@ class AuthService:
         assert reloaded is not None
         return reloaded
 
-    async def _revoke_all(self, user_id: object, now: datetime) -> None:
+    async def _revoke_all(self, user_id: UUID, now: datetime) -> None:
         await self.session.execute(
             update(RefreshToken)
             .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))

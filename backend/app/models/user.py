@@ -1,10 +1,9 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import CHAR, Enum, ForeignKey, String, Text, true
 from sqlalchemy.dialects.postgresql import CITEXT
-from typing import TYPE_CHECKING
-
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domain.roles import UserRole

@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,7 +8,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "postgresql+asyncpg://foodrush:change-me@localhost:5432/foodrush"
-    jwt_secret: str = "change-me-32-bytes-min"
+    jwt_secret: str = Field(
+        min_length=32, default="change-me-to-a-random-string-of-at-least-32-bytes"
+    )
     access_token_ttl_min: int = 15
     refresh_token_ttl_days: int = 7
     cookie_secure: bool = False

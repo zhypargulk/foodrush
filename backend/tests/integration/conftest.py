@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -55,3 +56,19 @@ async def session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
         ) as s:
             yield s
         await trans.rollback()
+
+
+@pytest.fixture
+async def client(session: AsyncSession) -> AsyncIterator[AsyncClient]:
+    """The real app, with every request using the test's rolled-back session."""
+    from app.db import get_session
+    from app.main import app
+
+    async def override() -> AsyncIterator[AsyncSession]:
+        yield session
+
+    app.dependency_overrides[get_session] = override
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()

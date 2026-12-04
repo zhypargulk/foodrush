@@ -7,7 +7,7 @@ from sqlalchemy.orm import joinedload
 from app.models import RestaurantManager, User
 
 
-def _select_user() -> Select[tuple[User]]:
+def _select_user() -> Select[User]:
     # populate_existing refreshes objects already in the identity map (e.g. right after INSERT)
     return (
         select(User)

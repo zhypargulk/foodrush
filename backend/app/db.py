@@ -9,5 +9,6 @@ SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
+    """One session per request. Services commit explicitly; anything uncommitted is rolled back."""
     async with SessionLocal() as session:
         yield session

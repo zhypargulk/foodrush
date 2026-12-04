@@ -73,8 +73,9 @@ async def refresh(
         session = await service.refresh(refresh_token)
     except AppError as exc:
         # A dead cookie is useless; drop it so the browser stops sending it
-        clear_refresh_cookie(response, settings)
-        exc.headers = dict(response.headers)
+        cleared = Response()
+        clear_refresh_cookie(cleared, settings)
+        exc.headers["set-cookie"] = cleared.headers["set-cookie"]
         raise
     return auth_response(response, session, settings)
 

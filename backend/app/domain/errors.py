@@ -17,6 +17,7 @@ class AppError(Exception):
         self.code = code or self.code
         self.message = message or self.message
         self.details = details or {}
+        self.headers: dict[str, str] = {}  # extra response headers, e.g. Set-Cookie
         super().__init__(self.message)
 
 
