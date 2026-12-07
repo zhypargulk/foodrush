@@ -66,3 +66,11 @@ class UserBlocked(Forbidden):
 class EmailTaken(Conflict):
     code = "EMAIL_TAKEN"
     message = "Этот email уже зарегистрирован"
+
+
+# Catalog errors
+
+
+class RestaurantNotFound(NotFound):
+    code = "RESTAURANT_NOT_FOUND"
+    message = "Ресторан не найден"

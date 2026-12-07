@@ -197,4 +197,4 @@ npm run gen:api                        # обновить типы из OpenAPI 
 - `docker-compose.yml` — PostgreSQL, API и Nginx
 - `FoodRush_Technical_Design.md` — технический дизайн
 
-Следующий этап разработки: каталог ресторанов (этап 3).
+Следующий этап разработки: меню менеджера (этап 4).

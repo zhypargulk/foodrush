@@ -1,18 +1,20 @@
 import { createBrowserRouter } from 'react-router'
-import App from './App.tsx'
 import { ComingSoon } from './components/ComingSoon.tsx'
 import { Layout } from './components/Layout.tsx'
 import { LoginPage } from './features/auth/LoginPage.tsx'
 import { ProfilePage } from './features/auth/ProfilePage.tsx'
 import { RegisterPage } from './features/auth/RegisterPage.tsx'
 import { GuestOnly, RequireRole } from './features/auth/RequireRole.tsx'
+import { CatalogPage } from './features/catalog/CatalogPage.tsx'
+import { RestaurantPage } from './features/catalog/RestaurantPage.tsx'
 
 // Routes from section 14.1; ComingSoon marks screens of later stages
 export const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: '/', element: <App /> },
+      { path: '/', element: <CatalogPage /> },
+      { path: '/restaurants/:id', element: <RestaurantPage /> },
       {
         element: <GuestOnly />,
         children: [

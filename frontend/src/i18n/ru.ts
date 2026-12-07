@@ -13,6 +13,7 @@ export const errorMessages: Record<string, string> = {
   INVALID_REFRESH: 'Сессия истекла, войдите снова',
   USER_BLOCKED: 'Учётная запись заблокирована. Обратитесь к администратору',
   FORBIDDEN: 'Недостаточно прав',
+  RESTAURANT_NOT_FOUND: 'Ресторан не найден',
   EMAIL_TAKEN: 'Этот email уже зарегистрирован',
   VALIDATION_ERROR: 'Проверьте введённые данные',
   RATE_LIMITED: 'Слишком много попыток. Попробуйте через минуту',

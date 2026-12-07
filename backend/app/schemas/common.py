@@ -24,3 +24,12 @@ Password = Annotated[
 ]
 Phone = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\+[1-9]\d{7,14}$")]
 Address = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=300)]
+
+
+class Page[T](BaseModel):
+    """Paginated list (section 9.1)."""
+
+    items: list[T]
+    page: int
+    page_size: int
+    total: int
