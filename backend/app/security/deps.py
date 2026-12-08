@@ -53,3 +53,16 @@ def require_role(*roles: UserRole) -> Callable[[User], Awaitable[User]]:
         return user
 
     return dep
+
+
+ManagerUser = Annotated[User, Depends(require_role(UserRole.MANAGER))]
+
+
+async def get_manager_restaurant_id(user: ManagerUser) -> UUID:
+    """The manager's own restaurant; its id never comes from the request (9.6)."""
+    if user.restaurant_id is None:  # unassigned by an admin: access ends at once (8.1)
+        raise Forbidden()
+    return user.restaurant_id
+
+
+ManagerRestaurantId = Annotated[UUID, Depends(get_manager_restaurant_id)]

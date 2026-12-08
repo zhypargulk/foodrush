@@ -4,47 +4,14 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Dish, Restaurant
+from tests.integration.factories import error_code, make_dish, make_restaurant
 
 
-async def make_restaurant(
-    session: AsyncSession,
-    name: str,
-    cuisine: str = "Итальянская",
-    *,
-    accepting: bool = True,
-    active: bool = True,
-) -> Restaurant:
-    restaurant = Restaurant(
-        name=name, cuisine=cuisine, accepting_orders=accepting, is_active=active
-    )
-    session.add(restaurant)
-    await session.flush()
-    return restaurant
-
-
-async def make_dish(
-    session: AsyncSession,
-    restaurant: Restaurant,
-    name: str,
-    price_minor: int = 15000,
-    **extra: object,
-) -> Dish:
-    dish = Dish(restaurant_id=restaurant.id, name=name, price_minor=price_minor, **extra)
-    session.add(dish)
-    await session.flush()
-    return dish
-
-
-def names(r: object) -> list[str]:
-    return [item["name"] for item in r.json()["items"]]  # type: ignore[attr-defined]
-
-
-def error_code(r: object) -> str:
-    return r.json()["error"]["code"]  # type: ignore[attr-defined, no-any-return]
+def names(r: Response) -> list[str]:
+    return [item["name"] for item in r.json()["items"]]
 
 
 # --- Acceptance criterion 2: search restaurants and view a menu ---

@@ -1,7 +1,14 @@
 import re
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 # Validation rules from section 11.2
 
@@ -10,6 +17,17 @@ class InputModel(BaseModel):
     """Unknown fields are rejected so `role` or `status` can't be smuggled in."""
 
     model_config = ConfigDict(extra="forbid")
+
+
+class PatchModel(InputModel):
+    """PATCH body: omitted fields stay unchanged, but none of them may be set to null."""
+
+    @model_validator(mode="after")
+    def no_nulls(self) -> Self:
+        for field in self.model_fields_set:
+            if getattr(self, field) is None:
+                raise ValueError(f"Поле {field} не может быть пустым")
+        return self
 
 
 def _check_password(value: str) -> str:
@@ -24,6 +42,10 @@ Password = Annotated[
 ]
 Phone = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\+[1-9]\d{7,14}$")]
 Address = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=300)]
+Cuisine = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)]
+Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+DishName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+PriceMinor = Annotated[int, Field(strict=True, ge=1, le=10_000_000)]  # up to 100 000 CZK
 
 
 class Page[T](BaseModel):

@@ -74,3 +74,21 @@ class EmailTaken(Conflict):
 class RestaurantNotFound(NotFound):
     code = "RESTAURANT_NOT_FOUND"
     message = "Ресторан не найден"
+
+
+class DishNotFound(NotFound):
+    code = "DISH_NOT_FOUND"
+    message = "Блюдо не найдено"
+
+
+# Manager errors
+
+
+class DishNameTaken(Conflict):
+    code = "DISH_NAME_TAKEN"
+    message = "Блюдо с таким названием уже есть в меню"
+
+
+class RestaurantInactive(Conflict):
+    code = "RESTAURANT_INACTIVE"
+    message = "Ресторан деактивирован администратором"

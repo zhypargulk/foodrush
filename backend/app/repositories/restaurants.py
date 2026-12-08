@@ -60,6 +60,16 @@ async def get_active(session: AsyncSession, restaurant_id: UUID) -> Restaurant |
     )
 
 
+async def get_for_update(session: AsyncSession, restaurant_id: UUID) -> Restaurant | None:
+    return await session.scalar(
+        select(Restaurant).where(Restaurant.id == restaurant_id).with_for_update()
+    )
+
+
+async def get_by_id(session: AsyncSession, restaurant_id: UUID) -> Restaurant | None:
+    return await session.get(Restaurant, restaurant_id)
+
+
 async def list_menu(session: AsyncSession, restaurant_id: UUID) -> Sequence[Dish]:
     """Not deleted dishes, unavailable ones included (9.3)."""
     rows = await session.scalars(
