@@ -92,3 +92,60 @@ class DishNameTaken(Conflict):
 class RestaurantInactive(Conflict):
     code = "RESTAURANT_INACTIVE"
     message = "Ресторан деактивирован администратором"
+
+
+# Cart errors
+
+
+class CartRestaurantConflict(Conflict):
+    code = "CART_RESTAURANT_CONFLICT"
+    message = "В одном заказе могут быть блюда только из одного ресторана"
+
+
+class DishUnavailable(Conflict):
+    code = "DISH_UNAVAILABLE"
+    message = "Некоторые блюда больше недоступны"
+
+
+class QuantityOutOfRange(AppError):
+    status_code = 422
+    code = "QUANTITY_OUT_OF_RANGE"
+    message = "Количество одного блюда — от 1 до 50"
+
+
+class CartItemNotFound(NotFound):
+    code = "CART_ITEM_NOT_FOUND"
+    message = "Этого блюда нет в корзине"
+
+
+# Order errors
+
+
+class CartEmpty(Conflict):
+    code = "CART_EMPTY"
+    message = "Корзина пуста"
+
+
+class RestaurantNotAccepting(Conflict):
+    code = "RESTAURANT_NOT_ACCEPTING"
+    message = "Ресторан сейчас не принимает заказы"
+
+
+class PriceChanged(Conflict):
+    code = "PRICE_CHANGED"
+    message = "Итог заказа изменился, проверьте корзину"
+
+
+class OrderNotFound(NotFound):
+    code = "ORDER_NOT_FOUND"
+    message = "Заказ не найден"
+
+
+class InvalidStatusTransition(Conflict):
+    code = "INVALID_STATUS_TRANSITION"
+    message = "Такой переход статуса заказа невозможен"
+
+
+class ForbiddenTransition(Forbidden):
+    code = "FORBIDDEN"
+    message = "Этот переход статуса выполняет другая сторона"
