@@ -2,6 +2,10 @@ from fastapi import FastAPI
 
 from app.api.errors import RequestIdMiddleware, register_error_handlers
 from app.api.v1 import api_router, health
+from app.config import get_settings
+from app.logging_config import configure_logging
+
+configure_logging(get_settings().log_level)
 
 app = FastAPI(
     title="FoodRush API",

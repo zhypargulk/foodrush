@@ -42,10 +42,15 @@ Password = Annotated[
 ]
 Phone = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\+[1-9]\d{7,14}$")]
 Address = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=300)]
+RestaurantName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)
+]
 Cuisine = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)]
 Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 DishName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
 PriceMinor = Annotated[int, Field(strict=True, ge=1, le=10_000_000)]  # up to 100 000 CZK
+Quantity = Annotated[int, Field(strict=True, ge=1, le=50)]
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 
 
 class Page[T](BaseModel):

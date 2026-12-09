@@ -7,7 +7,7 @@ from sqlalchemy.orm import joinedload
 from app.models import RestaurantManager, User
 
 
-def _select_user() -> Select[User]:
+def select_user() -> Select[User]:
     # populate_existing refreshes objects already in the identity map (e.g. right after INSERT)
     return (
         select(User)
@@ -17,11 +17,11 @@ def _select_user() -> Select[User]:
 
 
 async def get_by_id(session: AsyncSession, user_id: UUID) -> User | None:
-    return await session.scalar(_select_user().where(User.id == user_id))
+    return await session.scalar(select_user().where(User.id == user_id))
 
 
 async def get_by_email(session: AsyncSession, email: str) -> User | None:
-    return await session.scalar(_select_user().where(User.email == email))
+    return await session.scalar(select_user().where(User.email == email))
 
 
 async def email_exists(session: AsyncSession, email: str) -> bool:

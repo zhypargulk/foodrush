@@ -1,12 +1,13 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, Response, status
+from fastapi import APIRouter, Cookie, Depends, Request, Response, status
 
 from app.config import Settings
-from app.domain.errors import AppError
+from app.domain.errors import AppError, InvalidCredentials
 from app.schemas.auth import AuthOut, LoginIn, RegisterIn
 from app.schemas.user import UserOut
 from app.security.deps import SessionDep, SettingsDep
+from app.security.rate_limit import login_limiter
 from app.services.auth_service import AuthService, Session
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -58,11 +59,19 @@ async def register(
     return auth_response(response, await service.register(data), settings)
 
 
-@router.post("/login")
+@router.post("/login", responses={429: {"description": "RATE_LIMITED"}})
 async def login(
-    data: LoginIn, response: Response, service: Service, settings: SettingsDep
+    data: LoginIn, request: Request, response: Response, service: Service, settings: SettingsDep
 ) -> AuthOut:
-    return auth_response(response, await service.login(data), settings)
+    client = request.client.host if request.client else "unknown"
+    key = f"{client}|{data.email.strip().lower()}"
+    login_limiter.check(key, settings.login_attempts_per_minute)
+    try:
+        session = await service.login(data)
+    except InvalidCredentials:
+        login_limiter.record(key)
+        raise
+    return auth_response(response, session, settings)
 
 
 @router.post("/refresh")

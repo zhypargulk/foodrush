@@ -75,7 +75,7 @@ export function MenuPage() {
               </thead>
               <tbody className="divide-y divide-stone-100">
                 {dishes.data.map((dish) => (
-                  <tr key={dish.id} className={dish.is_available ? '' : 'text-stone-400'}>
+                  <tr key={dish.id} className={dish.is_available ? '' : 'text-stone-500'}>
                     <td className="px-4 py-3">
                       <div className={`font-medium ${dish.is_available ? 'text-stone-900' : ''}`}>{dish.name}</div>
                       {dish.description && <div className="mt-0.5 line-clamp-1 max-w-md">{dish.description}</div>}

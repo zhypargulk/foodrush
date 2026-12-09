@@ -10,10 +10,12 @@ from app.models import Dish, RestaurantManager
 from tests.integration.factories import (
     auth_for,
     error_code,
+    make_demo_menu,
     make_dish,
     make_manager,
     make_restaurant,
     make_user,
+    place_order,
 )
 
 MANAGER_ENDPOINTS = [
@@ -21,7 +23,30 @@ MANAGER_ENDPOINTS = [
     ("PATCH", "/api/v1/manager/restaurant"),
     ("GET", "/api/v1/manager/dishes"),
     ("POST", "/api/v1/manager/dishes"),
+    ("GET", "/api/v1/manager/orders"),
 ]
+
+
+async def test_manager_foreign_order_404(client: AsyncClient, session: AsyncSession) -> None:
+    menu = await make_demo_menu(session)
+    customer = await auth_for(session, await make_user(session, "c@example.com"))
+    order = await place_order(client, customer, (menu.pizza, 1))  # Pizza Roma's order
+    burger_manager = await auth_for(
+        session, await make_manager(session, menu.burger_point, "m@example.com")
+    )
+
+    r = await client.get(f"/api/v1/manager/orders/{order['id']}", headers=burger_manager)
+    assert r.status_code == 404
+    assert error_code(r) == "ORDER_NOT_FOUND"
+    r = await client.post(
+        f"/api/v1/manager/orders/{order['id']}/status",
+        headers=burger_manager,
+        json={"status": "ACCEPTED", "expected_version": 1},
+    )
+    assert r.status_code == 404
+    assert (await client.get("/api/v1/manager/orders", headers=burger_manager)).json()["total"] == 0
+    seen = (await client.get(f"/api/v1/orders/{order['id']}", headers=customer)).json()
+    assert seen["status"] == "PLACED"
 
 
 async def test_manager_foreign_dish_404(client: AsyncClient, session: AsyncSession) -> None:

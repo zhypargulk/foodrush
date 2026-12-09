@@ -38,3 +38,36 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+
+  # Section 18.5: scenarios A–F in a browser against the full stack, on main and pull requests
+  e2e:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up --build -d --wait
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - working-directory: frontend
+        run: npm ci
+      # Frontend types must match the API's OpenAPI schema
+      - working-directory: frontend
+        run: |
+          npx -y openapi-typescript@7.13.0 http://localhost:8080/api/openapi.json -o src/api/schema.d.ts
+          git diff --exit-code src/api/schema.d.ts
+      - working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - working-directory: frontend
+        run: npm run e2e
+      - if: failure()
+        run: docker compose logs api
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report

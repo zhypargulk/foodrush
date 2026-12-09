@@ -1,6 +1,9 @@
+import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import type { UserRole } from '../api/types'
 import { useAuth } from '../features/auth/AuthContext'
+import { PageSpinner } from '../features/auth/RequireRole'
+import { cartCount, useCart } from '../features/cart/queries'
 
 const navByRole: Record<UserRole, { to: string; label: string }[]> = {
   CUSTOMER: [
@@ -25,6 +28,8 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 export function Layout() {
   const auth = useAuth()
   const navigate = useNavigate()
+  const cart = useCart() // enabled for customers only
+  const inCart = cartCount(cart.data)
 
   const onLogout = async () => {
     await auth.logout()
@@ -44,6 +49,12 @@ export function Layout() {
               {navByRole[auth.user.role].map((item) => (
                 <NavLink key={item.to} to={item.to} end className={navLinkClass}>
                   {item.label}
+                  {item.to === '/cart' && inCart > 0 && (
+                    <span className="ml-1.5 rounded-full bg-brand-600 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums">
+                      <span className="sr-only">, блюд: </span>
+                      {inCart}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </nav>
@@ -74,7 +85,9 @@ export function Layout() {
       </header>
 
       <main className="flex-1">
-        <Outlet />
+        <Suspense fallback={<PageSpinner />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   )

@@ -12,7 +12,13 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -72,3 +78,45 @@ async def client(session: AsyncSession) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def live_sessions(engine: AsyncEngine) -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    """Real committed transactions, one per request, for tests of concurrent requests (17.1).
+
+    Unlike `session`, nothing is rolled back, so every table is truncated afterwards.
+    """
+    yield async_sessionmaker(engine, expire_on_commit=False)
+    from app.models import Base
+
+    tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    async with engine.begin() as conn:
+        await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture
+async def live_client(
+    live_sessions: async_sessionmaker[AsyncSession],
+) -> AsyncIterator[AsyncClient]:
+    from app.db import get_session
+    from app.main import app
+
+    async def override() -> AsyncIterator[AsyncSession]:
+        async with live_sessions() as s:
+            yield s
+
+    app.dependency_overrides[get_session] = override
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def reset_login_limiter() -> Iterator[None]:
+    """Rate-limit counters are process-wide; every test starts with a clean slate."""
+    from app.security.rate_limit import login_limiter
+
+    login_limiter.reset()
+    yield
+    login_limiter.reset()

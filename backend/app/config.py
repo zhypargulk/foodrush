@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     seed_admin_password: str = "change-me"
     seed_demo_data: bool = True
     seed_demo_password: str = "demo12345"
+    login_attempts_per_minute: int = 5  # per IP + email (section 15)
+    log_level: str = "INFO"
 
 
 @lru_cache

@@ -30,6 +30,8 @@ TRANSITIONS: dict[tuple[OrderStatus, OrderStatus], Actor] = {
 }
 
 TERMINAL = {OrderStatus.COMPLETED, OrderStatus.CANCELLED, OrderStatus.REJECTED}
+ACTIVE = [s for s in OrderStatus if s not in TERMINAL]  # in lifecycle order
+PAST = [s for s in OrderStatus if s in TERMINAL]
 
 
 def next_actions(current: OrderStatus, actor: Actor) -> list[OrderStatus]:

@@ -1,6 +1,16 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from '../../api/client'
-import type { DishCreate, DishOut, DishUpdate, ManagerRestaurant, RestaurantUpdate } from '../../api/types'
+import type {
+  DishCreate,
+  DishOut,
+  DishUpdate,
+  ManagerRestaurant,
+  OrderScope,
+  RestaurantUpdate,
+  StaffOrderOut,
+  StaffOrderPage,
+  StatusChange,
+} from '../../api/types'
 
 const restaurantKey = ['manager', 'restaurant']
 const dishesKey = ['manager', 'dishes']
@@ -60,5 +70,31 @@ export function useDeleteDish() {
   return useMutation({
     mutationFn: (id: string) => api<void>(`/manager/dishes/${id}`, { method: 'DELETE' }),
     onSuccess: () => invalidateMenu(client),
+  })
+}
+
+// --- Order board (section 10.3) ---
+
+export function useBoard(scope: OrderScope) {
+  const active = scope === 'active'
+  return useQuery({
+    queryKey: ['manager', 'orders', scope],
+    queryFn: () => api<StaffOrderPage>(`/manager/orders?scope=${scope}&page_size=100`),
+    // Section 13: the active board polls every 5 s even in a background tab
+    refetchInterval: active ? 5000 : false,
+    refetchIntervalInBackground: active,
+  })
+}
+
+export function useChangeStatus() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ order, body }: { order: StaffOrderOut; body: Omit<StatusChange, 'expected_version'> }) =>
+      api<StaffOrderOut>(`/manager/orders/${order.id}/status`, {
+        method: 'POST',
+        body: { ...body, expected_version: order.version },
+      }),
+    // Success or a 409 from a stale board: either way, redraw from the server
+    onSettled: () => client.invalidateQueries({ queryKey: ['manager', 'orders'] }),
   })
 }

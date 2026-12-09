@@ -3,7 +3,7 @@ from typing import Annotated
 from uuid import UUID
 
 import jwt
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,6 +22,7 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
 async def get_current_user(
+    request: Request,
     session: SessionDep,
     settings: SettingsDep,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
@@ -38,6 +39,7 @@ async def get_current_user(
     user = await users_repo.get_by_id(session, user_id)
     if user is None:
         raise Unauthenticated()
+    request.state.user_id = str(user.id)  # for the access log
     if not user.is_active:
         raise UserBlocked()
     return user
@@ -55,6 +57,8 @@ def require_role(*roles: UserRole) -> Callable[[User], Awaitable[User]]:
     return dep
 
 
+AdminUser = Annotated[User, Depends(require_role(UserRole.ADMIN))]
+CustomerUser = Annotated[User, Depends(require_role(UserRole.CUSTOMER))]
 ManagerUser = Annotated[User, Depends(require_role(UserRole.MANAGER))]
 
 

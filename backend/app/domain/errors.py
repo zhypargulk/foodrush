@@ -21,6 +21,14 @@ class AppError(Exception):
         super().__init__(self.message)
 
 
+class InvalidInput(AppError):
+    """Bad input found outside Pydantic; same shape as 422 VALIDATION_ERROR (11.2)."""
+
+    status_code = 422
+    code = "VALIDATION_ERROR"
+    message = "Проверьте введённые данные"
+
+
 class NotFound(AppError):
     status_code = 404
     code = "NOT_FOUND"
@@ -46,6 +54,12 @@ class Conflict(AppError):
 
 
 # Auth errors (section 11.3)
+
+
+class RateLimited(AppError):
+    status_code = 429
+    code = "RATE_LIMITED"
+    message = "Слишком много попыток входа. Попробуйте через минуту"
 
 
 class InvalidCredentials(Unauthenticated):
@@ -149,3 +163,31 @@ class InvalidStatusTransition(Conflict):
 class ForbiddenTransition(Forbidden):
     code = "FORBIDDEN"
     message = "Этот переход статуса выполняет другая сторона"
+
+
+class OrderVersionConflict(Conflict):
+    code = "ORDER_VERSION_CONFLICT"
+    message = "Заказ уже изменил кто-то другой, обновите страницу"
+
+
+# Admin errors
+
+
+class UserNotFound(NotFound):
+    code = "USER_NOT_FOUND"
+    message = "Пользователь не найден"
+
+
+class ManagerAlreadyAssigned(Conflict):
+    code = "MANAGER_ALREADY_ASSIGNED"
+    message = "Менеджер уже работает в другом ресторане"
+
+
+class UserIsAdmin(Conflict):
+    code = "USER_IS_ADMIN"
+    message = "Администратора нельзя назначить менеджером"
+
+
+class CannotBlockSelf(Conflict):
+    code = "CANNOT_BLOCK_SELF"
+    message = "Нельзя заблокировать собственную учётную запись"

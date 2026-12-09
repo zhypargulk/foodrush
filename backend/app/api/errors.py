@@ -1,4 +1,5 @@
 import logging
+import time
 import uuid
 from typing import Any
 
@@ -11,6 +12,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.domain.errors import AppError
 
 logger = logging.getLogger("app")
+access_logger = logging.getLogger("app.access")
 
 REQUEST_ID_HEADER = "X-Request-ID"
 
@@ -24,7 +26,11 @@ HTTP_CODES = {
 
 
 class RequestIdMiddleware:
-    """Accepts or generates X-Request-ID and echoes it in the response (section 16)."""
+    """Accepts or generates X-Request-ID, echoes it in the response and writes the access log.
+
+    One JSON line per request (section 16): request_id, user_id, method, path, status and
+    duration. Bodies are never logged, so passwords and tokens can't leak into the logs.
+    """
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -36,16 +42,35 @@ class RequestIdMiddleware:
 
         incoming = dict(scope["headers"]).get(REQUEST_ID_HEADER.lower().encode())
         request_id = incoming.decode()[:64] if incoming else uuid.uuid4().hex
-        scope.setdefault("state", {})["request_id"] = request_id
+        state = scope.setdefault("state", {})
+        state["request_id"] = request_id
+        started = time.perf_counter()
+        status = 500
 
         async def send_with_id(message: Message) -> None:
+            nonlocal status
             if message["type"] == "http.response.start":
+                status = message["status"]
                 message.setdefault("headers", []).append(
                     (REQUEST_ID_HEADER.lower().encode(), request_id.encode())
                 )
             await send(message)
 
-        await self.app(scope, receive, send_with_id)
+        try:
+            await self.app(scope, receive, send_with_id)
+        finally:
+            if not scope["path"].endswith("/health"):  # Docker healthchecks would drown the log
+                access_logger.info(
+                    "request",
+                    extra={
+                        "request_id": request_id,
+                        "user_id": state.get("user_id"),
+                        "method": scope["method"],
+                        "path": scope["path"],
+                        "status": status,
+                        "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                    },
+                )
 
 
 def error_response(

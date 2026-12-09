@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Dish, Restaurant
 
 
-def _like_pattern(text: str) -> str:
+def like_pattern(text: str) -> str:
     escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
 
@@ -18,7 +18,7 @@ def _catalog_filters(
     """Only active restaurants are ever visible to the catalog (9.3)."""
     filters: list[ColumnElement[bool]] = [Restaurant.is_active.is_(True)]
     if q:
-        pattern = _like_pattern(q)
+        pattern = like_pattern(q)
         filters.append(
             or_(
                 Restaurant.name.ilike(pattern, escape="\\"),

@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import (
@@ -18,6 +19,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domain.order_state import OrderStatus
 from app.models.base import Base, created_at, updated_at, uuid_pk
+
+if TYPE_CHECKING:
+    from app.models.user import User
 
 order_status_enum = Enum(OrderStatus, name="order_status")
 
@@ -54,6 +58,8 @@ class Order(Base):
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
 
+    # Loaded explicitly where the customer's name is shown (manager board, admin)
+    customer: Mapped["User"] = relationship(lazy="raise")
     items: Mapped[list["OrderItem"]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True
     )

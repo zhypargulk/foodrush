@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Cart, CartItem, Dish
+from app.models import Cart, CartItem, Dish, Restaurant
 
 
 async def get_for_restaurant(
@@ -45,3 +45,15 @@ async def remove_from_carts(session: AsyncSession, dish_id: UUID, restaurant_id:
         )
         .values(restaurant_id=None)
     )
+
+
+async def get_orderable(session: AsyncSession, dish_id: UUID) -> tuple[Dish, Restaurant] | None:
+    """A dish customers can see: not deleted, in an active restaurant (10.1, step 2)."""
+    row = (
+        await session.execute(
+            select(Dish, Restaurant)
+            .join(Restaurant, Restaurant.id == Dish.restaurant_id)
+            .where(Dish.id == dish_id, Dish.deleted_at.is_(None), Restaurant.is_active.is_(True))
+        )
+    ).first()
+    return (row[0], row[1]) if row else None

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { useAddToCartAction } from '../cart/AddToCart'
 import { AcceptingBadge } from './AcceptingBadge'
 import { DishRow } from './DishRow'
 import { useRestaurant } from './queries'
@@ -8,6 +9,7 @@ import { useRestaurant } from './queries'
 export function RestaurantPage() {
   const { id } = useParams<{ id: string }>()
   const restaurant = useRestaurant(id!)
+  const addToCart = useAddToCartAction()
 
   const back = (
     <Link to="/" className="text-sm font-medium text-brand-700 hover:underline">
@@ -56,6 +58,8 @@ export function RestaurantPage() {
         </div>
       )}
 
+      {addToCart.ui}
+
       <section aria-labelledby="menu-heading" className="mt-8 rounded-2xl border border-stone-200 bg-white px-5 shadow-sm">
         <h2 id="menu-heading" className="sr-only">
           Меню
@@ -65,7 +69,7 @@ export function RestaurantPage() {
         ) : (
           <ul className="divide-y divide-stone-100">
             {menu.map((dish) => (
-              <DishRow key={dish.id} dish={dish} />
+              <DishRow key={dish.id} dish={dish} action={accepting_orders ? addToCart.actionFor(dish) : null} />
             ))}
           </ul>
         )}
