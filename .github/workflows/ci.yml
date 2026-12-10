@@ -20,7 +20,7 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy app
-      - run: pytest --cov=app --cov-report=term-missing
+      - run: pytest --cov=app --cov-branch --cov-report=term-missing --cov-fail-under=95
 
   frontend:
     runs-on: ubuntu-latest
@@ -37,7 +37,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
-      - run: npm test
+      - run: npm run test:coverage  # fails below the thresholds in vitest.config.ts
 
   # Section 18.5: scenarios A–F in a browser against the full stack, on main and pull requests
   e2e:

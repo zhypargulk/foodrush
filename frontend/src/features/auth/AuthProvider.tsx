@@ -42,6 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     try {
       await api<void>('/auth/logout', { method: 'POST' })
+    } catch {
+      // The session ends locally anyway; an unrevoked refresh token expires by itself
     } finally {
       setSession(null)
     }

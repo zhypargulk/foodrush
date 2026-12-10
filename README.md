@@ -216,9 +216,11 @@ npm run dev
 ```bash
 # backend/ (с активированным .venv)
 ruff check . && mypy app && pytest     # интеграционные тесты сами поднимают PostgreSQL в Docker
+pytest --cov=app --cov-branch          # покрытие; CI требует не меньше 95 %
 
 # frontend/
 npm run lint && npm run build && npm test
+npm run test:coverage                  # покрытие компонентов и страниц, отчёт в coverage/index.html
 npm run gen:api                        # обновить типы из OpenAPI (API должен быть запущен)
 ```
 

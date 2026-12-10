@@ -50,10 +50,16 @@ describe('OrdersPage', () => {
     expect(await screen.findByText('FR-000100')).toBeInTheDocument()
   })
 
-  it('has its own empty text for past orders and shows errors', async () => {
-    mockApi().get(/^\/orders\?scope=past/, page([])).on('GET', /^\/orders\?scope=active/, apiError(500, 'INTERNAL_ERROR'))
+  it('has its own empty text for past orders', async () => {
+    mockApi().get(/^\/orders\?scope=past/, page([]))
     renderApp(routes, { url: '/orders?scope=past', user: customer })
     expect(await screen.findByText('Прошлых заказов пока нет')).toBeInTheDocument()
+  })
+
+  it('shows a load error', async () => {
+    mockApi().on('GET', /^\/orders\?scope=active/, apiError(500, 'INTERNAL_ERROR'))
+    renderApp(routes, { url: '/orders', user: customer })
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
   })
 })
 

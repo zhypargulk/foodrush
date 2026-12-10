@@ -118,3 +118,30 @@ describe('refreshSession', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('edge cases', () => {
+  it('turns a non-JSON error (e.g. a proxy page) into INTERNAL_ERROR', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('<html>Bad Gateway</html>', { status: 502, statusText: 'Bad Gateway' }))
+    const error = await api('/restaurants').catch((e: unknown) => e)
+    expect(error).toMatchObject({ status: 502, code: 'INTERNAL_ERROR', message: 'Bad Gateway' })
+    expect((error as ApiError).fieldErrors).toEqual({})
+  })
+
+  it('returns undefined for 204 No Content', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await expect(api('/cart', { method: 'DELETE' })).resolves.toBeUndefined()
+  })
+
+  it('treats a network failure during refresh as "no session"', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await expect(refreshSession()).resolves.toBeNull()
+  })
+
+  it('sends JSON bodies with a content type', async () => {
+    fetchMock.mockResolvedValueOnce(json(200, {}))
+    await api('/cart/items', { method: 'POST', body: { dish_id: 'd' }, headers: { 'Idempotency-Key': 'k' } })
+    const init = fetchMock.mock.calls[0][1]!
+    expect(init.body).toBe('{"dish_id":"d"}')
+    expect(init.headers).toMatchObject({ 'Content-Type': 'application/json', 'Idempotency-Key': 'k' })
+  })
+})
