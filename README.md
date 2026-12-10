@@ -104,15 +104,21 @@ docker compose up --build
 
 | Роль | Email | Пароль |
 | --- | --- | --- |
-| Клиент | `customer@foodrush.local` | `demo12345` |
+| Клиент (с историей заказов) | `customer@foodrush.local` | `demo12345` |
+| Клиенты | `anna@foodrush.local`, `petr@foodrush.local` | `demo12345` |
 | Менеджер Burger Point | `manager.burger@foodrush.local` | `demo12345` |
 | Менеджер Pizza Roma | `manager.pizza@foodrush.local` | `demo12345` |
 | Менеджер Sushi Go | `manager.sushi@foodrush.local` | `demo12345` |
+| Менеджеры Pho Viet, Curry House, Green Bowl | `manager.pho@…`, `manager.curry@…`, `manager.green@foodrush.local` | `demo12345` |
 | Администратор | `admin@foodrush.local` | `change-me` |
 
 Пароли задаются в `.env`: `SEED_DEMO_PASSWORD` и `SEED_ADMIN_PASSWORD`. Они применяются только при создании учётных записей, то есть при первом запуске на пустой базе.
 
-Рестораны: Burger Point (бургер 150 Kč, салат 120 Kč), Pizza Roma (пицца 200 Kč), Sushi Go (не принимает заказы).
+Что уже есть в демо-данных:
+
+- **Рестораны из сценариев PRD**: Burger Point (бургер 150 Kč, салат 120 Kč и ещё 4 блюда, одно из них недоступно), Pizza Roma (пицца 200 Kč и ещё 3 блюда), Sushi Go (не принимает заказы).
+- **Ещё рестораны**: Pho Viet, Curry House, Green Bowl — и деактивированный Old Diner (виден только администратору).
+- **7 заказов во всех статусах**: у `customer@` — выполненный, отменённый, отклонённый и готовящийся; на доске Burger Point — новый и принятый заказы от Анны и Петра, в архиве — выполненный. Заказы создаются один раз, пока таблица заказов пуста.
 
 ## Руководство пользователя
 

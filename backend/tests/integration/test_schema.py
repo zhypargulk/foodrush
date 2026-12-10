@@ -5,8 +5,10 @@ import pytest
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.config import Settings
+from app.domain.order_state import TRANSITIONS
 from app.domain.roles import UserRole
 from app.models import (
     Cart,
@@ -14,6 +16,7 @@ from app.models import (
     Dish,
     Order,
     OrderItem,
+    OrderStatusEvent,
     Restaurant,
     RestaurantManager,
     User,
@@ -180,7 +183,7 @@ async def test_seed_is_idempotent(session: AsyncSession) -> None:
         return tuple(
             [
                 await session.scalar(select(func.count()).select_from(model))
-                for model in (User, Restaurant, Dish, RestaurantManager)
+                for model in (User, Restaurant, Dish, RestaurantManager, Order, OrderStatusEvent)
             ]
         )
 
@@ -188,12 +191,46 @@ async def test_seed_is_idempotent(session: AsyncSession) -> None:
     after_first = await counts()
     await run_seed(session, settings)
     assert await counts() == after_first
-    assert after_first == (5, 3, 5, 3)
+    # admin + 7 managers + 3 customers; 7 restaurants; 24 dishes; 7 sample orders
+    assert after_first[:5] == (11, 7, 24, 7, 7)
 
+    # The PRD scenario prices stay exactly as in section 17.3
     burger = await session.scalar(select(Dish).where(Dish.name == "Бургер"))
     salad = await session.scalar(select(Dish).where(Dish.name == "Салат"))
+    pizza = await session.scalar(select(Dish).where(Dish.name == "Пицца"))
     assert burger is not None and burger.price_minor == 15000
     assert salad is not None and salad.price_minor == 12000
+    assert pizza is not None and pizza.price_minor == 20000
 
     sushi = await session.scalar(select(Restaurant).where(Restaurant.name == "Sushi Go"))
     assert sushi is not None and sushi.can_order is False
+    diner = await session.scalar(select(Restaurant).where(Restaurant.name == "Old Diner"))
+    assert diner is not None and diner.is_active is False
+    shake = await session.scalar(select(Dish).where(Dish.name == "Милкшейк"))
+    assert shake is not None and shake.is_available is False
+
+
+async def test_seed_orders_follow_the_rules(session: AsyncSession) -> None:
+    await run_seed(session, Settings(seed_demo_password="demo12345"))
+
+    orders = (
+        await session.scalars(
+            select(Order).options(selectinload(Order.items), selectinload(Order.events))
+        )
+    ).all()
+    statuses = sorted(o.status.value for o in orders)
+    assert statuses == sorted(
+        ["COMPLETED", "COMPLETED", "CANCELLED", "REJECTED", "PREPARING", "ACCEPTED", "PLACED"]
+    )
+    for o in orders:
+        assert o.total_minor == sum(i.line_total_minor for i in o.items)
+        # History: starts with PLACED, ends with the current status, every step is allowed
+        assert o.events[0].from_status is None and o.events[0].to_status == "PLACED"
+        assert o.events[-1].to_status == o.status
+        for event in o.events[1:]:
+            assert event.from_status is not None
+            assert (event.from_status, event.to_status) in TRANSITIONS
+        assert o.version == len(o.events)
+    # Numbers follow the order in which they were placed
+    by_time = sorted(orders, key=lambda o: o.created_at)
+    assert [o.order_number for o in by_time] == sorted(o.order_number for o in orders)

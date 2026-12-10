@@ -3,17 +3,29 @@
 import asyncio
 import logging
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import NamedTuple
+from uuid import uuid4
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
 from app.db import SessionLocal, engine
+from app.domain.order_state import OrderStatus
 from app.domain.roles import UserRole
-from app.models import Dish, Restaurant, RestaurantManager, User
+from app.models import Dish, Order, OrderItem, OrderStatusEvent, Restaurant, RestaurantManager, User
+from app.repositories.orders import next_order_number
 from app.security.passwords import hash_password
 
 logger = logging.getLogger("app.seed")
+
+
+class DemoDish(NamedTuple):
+    name: str
+    description: str
+    price_minor: int
+    is_available: bool = True
 
 
 @dataclass(frozen=True)
@@ -24,10 +36,12 @@ class DemoRestaurant:
     accepting_orders: bool
     manager_email: str
     manager_name: str
-    dishes: list[tuple[str, str, int]]  # name, description, price_minor
+    dishes: list[DemoDish]
+    is_active: bool = True
 
 
-# Prices in minor units match PRD scenarios: burger 150 CZK, salad 120 CZK, pizza 200 CZK
+# The first three are the PRD scenario restaurants (section 17.3): burger 150 CZK, salad 120 CZK,
+# pizza 200 CZK, Sushi Go not accepting orders. The rest only make the catalog look lived-in.
 DEMO_RESTAURANTS = [
     DemoRestaurant(
         name="Burger Point",
@@ -37,8 +51,12 @@ DEMO_RESTAURANTS = [
         manager_email="manager.burger@foodrush.local",
         manager_name="Менеджер Burger Point",
         dishes=[
-            ("Бургер", "Говяжья котлета, сыр, овощи", 15000),
-            ("Салат", "Свежие овощи с заправкой", 12000),
+            DemoDish("Бургер", "Говяжья котлета, сыр, овощи", 15000),
+            DemoDish("Салат", "Свежие овощи с заправкой", 12000),
+            DemoDish("Чизбургер", "Двойной сыр чеддер, маринованные огурцы", 17900),
+            DemoDish("Картофель фри", "Хрустящий, с морской солью", 6900),
+            DemoDish("Лимонад", "Домашний, с мятой, 0,4 л", 5900),
+            DemoDish("Милкшейк", "Ванильный, 0,4 л — временно нет", 8900, is_available=False),
         ],
     ),
     DemoRestaurant(
@@ -48,7 +66,12 @@ DEMO_RESTAURANTS = [
         accepting_orders=True,
         manager_email="manager.pizza@foodrush.local",
         manager_name="Менеджер Pizza Roma",
-        dishes=[("Пицца", "Маргарита, 32 см", 20000)],
+        dishes=[
+            DemoDish("Пицца", "Маргарита, 32 см", 20000),
+            DemoDish("Пицца Пепперони", "Пепперони и моцарелла, 32 см", 23900),
+            DemoDish("Паста карбонара", "Гуанчиале, яйцо, пекорино", 21000),
+            DemoDish("Тирамису", "Классический, с маскарпоне", 11000),
+        ],
     ),
     DemoRestaurant(
         name="Sushi Go",
@@ -58,9 +81,60 @@ DEMO_RESTAURANTS = [
         manager_email="manager.sushi@foodrush.local",
         manager_name="Менеджер Sushi Go",
         dishes=[
-            ("Ролл Филадельфия", "Лосось, сливочный сыр", 25000),
-            ("Мисо-суп", "Тофу, водоросли вакаме", 8000),
+            DemoDish("Ролл Филадельфия", "Лосось, сливочный сыр", 25000),
+            DemoDish("Мисо-суп", "Тофу, водоросли вакаме", 8000),
         ],
+    ),
+    DemoRestaurant(
+        name="Pho Viet",
+        cuisine="Вьетнамская",
+        description="Суп фо и спринг-роллы по семейным рецептам",
+        accepting_orders=True,
+        manager_email="manager.pho@foodrush.local",
+        manager_name="Менеджер Pho Viet",
+        dishes=[
+            DemoDish("Фо бо", "Говяжий бульон, рисовая лапша, зелень", 18900),
+            DemoDish("Фо га", "Куриный бульон, рисовая лапша", 17500),
+            DemoDish("Спринг-роллы", "Свежие, с креветками, 4 шт.", 12900),
+            DemoDish("Вьетнамский кофе", "Со сгущённым молоком", 6500),
+        ],
+    ),
+    DemoRestaurant(
+        name="Curry House",
+        cuisine="Индийская",
+        description="Карри, тандыр и лепёшки наан",
+        accepting_orders=True,
+        manager_email="manager.curry@foodrush.local",
+        manager_name="Менеджер Curry House",
+        dishes=[
+            DemoDish("Курица тикка масала", "В томатно-сливочном соусе, с рисом", 22900),
+            DemoDish("Палак панир", "Шпинат и домашний сыр, с рисом", 19900),
+            DemoDish("Наан с чесноком", "Из тандыра", 4900),
+            DemoDish("Манго ласси", "0,3 л", 6900),
+        ],
+    ),
+    DemoRestaurant(
+        name="Green Bowl",
+        cuisine="Вегетарианская",
+        description="Боулы, супы и смузи без мяса",
+        accepting_orders=True,
+        manager_email="manager.green@foodrush.local",
+        manager_name="Менеджер Green Bowl",
+        dishes=[
+            DemoDish("Будда-боул", "Киноа, нут, авокадо, тахини", 19900),
+            DemoDish("Тыквенный суп", "С кокосовым молоком", 12900),
+            DemoDish("Смузи «Ягодный»", "Клубника, банан, овсяное молоко", 8900),
+        ],
+    ),
+    DemoRestaurant(
+        name="Old Diner",
+        cuisine="Американская",
+        description="Закрылся — пример деактивированного ресторана",
+        accepting_orders=False,
+        manager_email="manager.diner@foodrush.local",
+        manager_name="Менеджер Old Diner",
+        dishes=[DemoDish("Хот-дог", "Классический", 9900)],
+        is_active=False,
     ),
 ]
 
@@ -70,6 +144,85 @@ DEMO_CUSTOMER = {
     "phone": "+420777123456",
     "default_address": "Praha 1, Václavské náměstí 1",
 }
+
+# More customers, so the manager board has orders from different people
+EXTRA_CUSTOMERS = [
+    {
+        "email": "anna@foodrush.local",
+        "full_name": "Анна Новак",
+        "phone": "+420777200300",
+        "default_address": "Praha 2, Vinohradská 12",
+    },
+    {
+        "email": "petr@foodrush.local",
+        "full_name": "Пётр Свобода",
+        "phone": "+420777400500",
+        "default_address": "Praha 7, Dukelských hrdinů 45",
+    },
+]
+
+
+@dataclass(frozen=True)
+class DemoOrder:
+    """A sample order: who, where, what, how far it got and how long ago it was placed."""
+
+    customer: str
+    restaurant: str
+    lines: list[tuple[str, int]]  # dish name, quantity
+    path: list[OrderStatus]  # statuses after PLACED, in order
+    hours_ago: float
+    reason: str | None = None
+
+
+DEMO_ORDERS = [
+    # History of the demo customer: every tab of "Мои заказы" has something
+    DemoOrder(
+        "customer@foodrush.local",
+        "Pizza Roma",
+        [("Пицца", 1), ("Тирамису", 2)],
+        [OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY, OrderStatus.COMPLETED],
+        hours_ago=50,
+    ),
+    DemoOrder(
+        "customer@foodrush.local",
+        "Burger Point",
+        [("Чизбургер", 1), ("Картофель фри", 1)],
+        [OrderStatus.CANCELLED],
+        hours_ago=26,
+        reason="Передумал, закажу позже",
+    ),
+    DemoOrder(
+        "customer@foodrush.local",
+        "Curry House",
+        [("Курица тикка масала", 1), ("Наан с чесноком", 2)],
+        [OrderStatus.REJECTED],
+        hours_ago=20,
+        reason="Кухня закрывается раньше обычного",
+    ),
+    DemoOrder(
+        "customer@foodrush.local",
+        "Pho Viet",
+        [("Фо бо", 2), ("Спринг-роллы", 1)],
+        [OrderStatus.ACCEPTED, OrderStatus.PREPARING],
+        hours_ago=0.3,
+    ),
+    # Orders from other customers on the Burger Point board (manager.burger@foodrush.local)
+    DemoOrder(
+        "anna@foodrush.local",
+        "Burger Point",
+        [("Бургер", 2), ("Лимонад", 2)],
+        [OrderStatus.ACCEPTED],
+        hours_ago=0.25,
+    ),
+    DemoOrder("petr@foodrush.local", "Burger Point", [("Чизбургер", 1)], [], hours_ago=0.1),
+    DemoOrder(
+        "anna@foodrush.local",
+        "Burger Point",
+        [("Салат", 1)],
+        [OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY, OrderStatus.COMPLETED],
+        hours_ago=30,
+    ),
+]
 
 
 async def get_or_create_user(
@@ -99,28 +252,22 @@ async def seed_demo(session: AsyncSession, admin: User, password: str) -> None:
                 cuisine=data.cuisine,
                 description=data.description,
                 accepting_orders=data.accepting_orders,
+                is_active=data.is_active,
             )
             session.add(restaurant)
             await session.flush()
             logger.info("created restaurant %s", restaurant.name)
 
-        for name, description, price in data.dishes:
+        for dish in data.dishes:
             exists = await session.scalar(
                 select(Dish.id).where(
                     Dish.restaurant_id == restaurant.id,
-                    func.lower(Dish.name) == name.lower(),
+                    func.lower(Dish.name) == dish.name.lower(),
                     Dish.deleted_at.is_(None),
                 )
             )
             if exists is None:
-                session.add(
-                    Dish(
-                        restaurant_id=restaurant.id,
-                        name=name,
-                        description=description,
-                        price_minor=price,
-                    )
-                )
+                session.add(Dish(restaurant_id=restaurant.id, **dish._asdict()))
 
         manager = await get_or_create_user(
             session, data.manager_email, data.manager_name, password, UserRole.MANAGER
@@ -132,15 +279,103 @@ async def seed_demo(session: AsyncSession, admin: User, password: str) -> None:
                 )
             )
 
-    await get_or_create_user(
-        session,
-        DEMO_CUSTOMER["email"],
-        DEMO_CUSTOMER["full_name"],
-        password,
-        UserRole.CUSTOMER,
-        phone=DEMO_CUSTOMER["phone"],
-        default_address=DEMO_CUSTOMER["default_address"],
-    )
+    for customer in [DEMO_CUSTOMER, *EXTRA_CUSTOMERS]:
+        await get_or_create_user(
+            session,
+            customer["email"],
+            customer["full_name"],
+            password,
+            UserRole.CUSTOMER,
+            phone=customer["phone"],
+            default_address=customer["default_address"],
+        )
+    await session.flush()
+    await seed_orders(session)
+
+
+async def seed_orders(session: AsyncSession) -> None:
+    """Sample orders, created once: only while the orders table is still empty.
+
+    They follow the same rules as real ones: the items are a snapshot of current prices and
+    every status change is in the history, made by the customer or the restaurant's manager.
+    """
+    if await session.scalar(select(func.count()).select_from(Order)):
+        return
+    now = datetime.now(UTC)
+    for data in sorted(DEMO_ORDERS, key=lambda o: -o.hours_ago):  # numbers follow time
+        customer = await session.scalar(select(User).where(User.email == data.customer))
+        restaurant = await session.scalar(
+            select(Restaurant).where(Restaurant.name == data.restaurant)
+        )
+        assert customer is not None and restaurant is not None
+        manager_id = await session.scalar(
+            select(RestaurantManager.user_id).where(
+                RestaurantManager.restaurant_id == restaurant.id
+            )
+        )
+        assert manager_id is not None
+
+        items = []
+        for name, quantity in data.lines:
+            dish = await session.scalar(
+                select(Dish).where(Dish.restaurant_id == restaurant.id, Dish.name == name)
+            )
+            assert dish is not None, name
+            items.append(
+                OrderItem(
+                    dish_id=dish.id,
+                    dish_name=dish.name,
+                    unit_price_minor=dish.price_minor,
+                    quantity=quantity,
+                    line_total_minor=dish.price_minor * quantity,
+                )
+            )
+
+        placed_at = now - timedelta(hours=data.hours_ago)
+        events = [
+            OrderStatusEvent(
+                from_status=None,
+                to_status=OrderStatus.PLACED,
+                actor_id=customer.id,
+                created_at=placed_at,
+            )
+        ]
+        status = OrderStatus.PLACED
+        for step, target in enumerate(data.path, start=1):
+            events.append(
+                OrderStatusEvent(
+                    from_status=status,
+                    to_status=target,
+                    actor_id=customer.id if target == OrderStatus.CANCELLED else manager_id,
+                    reason=data.reason
+                    if target in (OrderStatus.CANCELLED, OrderStatus.REJECTED)
+                    else None,
+                    created_at=placed_at + timedelta(minutes=4 * step),
+                )
+            )
+            status = target
+
+        session.add(
+            Order(
+                order_number=await next_order_number(session),
+                customer_id=customer.id,
+                restaurant_id=restaurant.id,
+                status=status,
+                total_minor=sum(i.line_total_minor for i in items),
+                delivery_address=customer.default_address or "Praha 1",
+                contact_phone=customer.phone or "+420777000000",
+                restaurant_name=restaurant.name,
+                status_reason=data.reason,
+                idempotency_key=uuid4(),
+                version=1 + len(data.path),
+                created_at=placed_at,
+                updated_at=events[-1].created_at,
+                items=items,
+                events=events,
+            )
+        )
+    await session.flush()
+    logger.info("created %d sample orders", len(DEMO_ORDERS))
 
 
 async def run_seed(session: AsyncSession, settings: Settings) -> None:
