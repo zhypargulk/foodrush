@@ -352,3 +352,59 @@ async def test_admin_cannot_use_cart_or_board(
     )
     assert r.status_code == 403
     assert (await client.get("/api/v1/manager/orders", headers=admin)).status_code == 403
+
+
+async def test_block_unknown_user_404(client: AsyncClient, admin: dict[str, str]) -> None:
+    r = await client.patch(f"{ADMIN}/users/{uuid4()}", headers=admin, json={"is_active": False})
+    assert r.status_code == 404
+    assert error_code(r) == "USER_NOT_FOUND"
+
+
+async def test_concurrent_user_creation_with_same_email(
+    client: AsyncClient,
+    session: AsyncSession,
+    admin: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.repositories import users as users_repo
+
+    await make_user(session, "taken@example.com")
+
+    async def not_taken(*args: object) -> bool:
+        return False
+
+    monkeypatch.setattr(users_repo, "email_exists", not_taken)
+    r = await client.post(
+        f"{ADMIN}/users",
+        headers=admin,
+        json={"full_name": "Мария", "email": "taken@example.com", "password": "secret123"},
+    )
+    assert r.status_code == 409
+    assert error_code(r) == "EMAIL_TAKEN"
+
+
+async def test_concurrent_assignment_to_two_restaurants(
+    client: AsyncClient,
+    session: AsyncSession,
+    admin: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The pre-check missed a parallel assignment; the PK on restaurant_managers catches it."""
+    from app.repositories import admin as admin_repo
+    from app.repositories import users as users_repo
+
+    alpha = await make_restaurant(session, "Alpha")
+    bravo = await make_restaurant(session, "Bravo")
+    manager = await make_manager(session, alpha, "m@example.com")
+
+    async def stale_view(_session: AsyncSession, user_id: object) -> User:
+        user = await users_repo.get_by_id(_session, manager.id)
+        assert user is not None
+        _session.expunge(user)  # a detached copy that no longer knows about its restaurant
+        user.manager_link = None
+        return user
+
+    monkeypatch.setattr(admin_repo, "get_user_for_update", stale_view)
+    r = await client.put(f"{ADMIN}/restaurants/{bravo.id}/managers/{manager.id}", headers=admin)
+    assert r.status_code == 409
+    assert error_code(r) == "MANAGER_ALREADY_ASSIGNED"

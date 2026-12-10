@@ -277,3 +277,24 @@ async def test_status_change_validation(
     order = await place_order(client, customer, (menu.burger, 1))
     r = await client.post(f"{BOARD}/{order['id']}/status", headers=manager, json=body)
     assert r.status_code == 422
+
+
+async def test_lost_race_with_same_status_is_version_conflict(
+    client: AsyncClient,
+    menu: DemoMenu,
+    customer: dict[str, str],
+    manager: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The conditional UPDATE matched nothing although the status still looks the same."""
+    from app.repositories import orders as orders_repo
+
+    order = await place_order(client, customer, (menu.burger, 1))
+
+    async def lost(*args: Any, **kwargs: Any) -> bool:
+        return False
+
+    monkeypatch.setattr(orders_repo, "set_status_if", lost)
+    r = await move(client, manager, order, "ACCEPTED")
+    assert r.status_code == 409
+    assert error_code(r) == "ORDER_VERSION_CONFLICT"

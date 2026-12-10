@@ -73,3 +73,23 @@ async def test_unhandled_error_hides_details(client: AsyncClient) -> None:
     assert r.status_code == 500
     assert r.json()["error"]["code"] == "INTERNAL_ERROR"
     assert "secret" not in r.text
+
+
+async def test_middleware_passes_non_http_scopes_through() -> None:
+    seen: list[str] = []
+
+    async def inner(scope: dict[str, object], receive: object, send: object) -> None:
+        seen.append(str(scope["type"]))
+
+    middleware = RequestIdMiddleware(inner)  # type: ignore[arg-type]
+    await middleware({"type": "lifespan"}, None, None)  # type: ignore[arg-type]
+    assert seen == ["lifespan"]
+
+
+async def test_get_session_yields_a_session_without_connecting() -> None:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.db import get_session
+
+    async for session in get_session():
+        assert isinstance(session, AsyncSession)

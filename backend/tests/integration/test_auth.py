@@ -397,3 +397,70 @@ async def test_require_role(client: AsyncClient, session: AsyncSession) -> None:
     )
     r = await client.get("/test-only/admin", headers=auth(r.json()["access_token"]))
     assert r.status_code == 200
+
+
+# --- Rare paths ---
+
+
+async def test_token_of_deleted_user_rejected(client: AsyncClient) -> None:
+    from uuid import uuid4
+
+    settings = get_settings()
+    token = jwt.encode(
+        {"sub": str(uuid4()), "exp": datetime.now(UTC) + timedelta(minutes=5)},
+        settings.jwt_secret,
+        algorithm="HS256",
+    )
+    r = await client.get("/api/v1/me", headers=auth(token))
+    assert r.status_code == 401
+    assert error_code(r) == "UNAUTHENTICATED"
+
+
+async def test_token_with_malformed_subject_rejected(client: AsyncClient) -> None:
+    settings = get_settings()
+    token = jwt.encode(
+        {"sub": "not-a-uuid", "exp": datetime.now(UTC) + timedelta(minutes=5)},
+        settings.jwt_secret,
+        algorithm="HS256",
+    )
+    r = await client.get("/api/v1/me", headers=auth(token))
+    assert r.status_code == 401
+
+
+async def test_concurrent_registration_with_same_email(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Both requests pass the pre-check; the unique index still lets only one through."""
+    from app.repositories import users as users_repo
+
+    await register(client, "race@example.com")
+
+    async def not_taken(*args: object) -> bool:
+        return False
+
+    monkeypatch.setattr(users_repo, "email_exists", not_taken)
+    r = await client.post(
+        "/api/v1/auth/register",
+        json={"full_name": "Анна", "email": "race@example.com", "password": PASSWORD},
+    )
+    assert r.status_code == 409
+    assert error_code(r) == "EMAIL_TAKEN"
+
+
+async def test_login_upgrades_outdated_password_hash(
+    client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """When argon2 parameters change, the hash is re-computed at the next successful login."""
+    from app.services import auth_service
+
+    user = await make_user(session, "old@example.com")
+    old_hash = user.password_hash
+    monkeypatch.setattr(auth_service, "needs_rehash", lambda _hash: True)
+
+    r = await client.post(
+        "/api/v1/auth/login", json={"email": "old@example.com", "password": PASSWORD}
+    )
+    assert r.status_code == 200
+    new_hash = await session.scalar(select(User.password_hash).where(User.id == user.id))
+    assert new_hash != old_hash
+    assert new_hash is not None and new_hash.startswith("$argon2id$")
