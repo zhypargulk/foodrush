@@ -1,12 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import type { z } from 'zod'
 import type { AdminRestaurantOut } from '../../api/types'
 import { Dialog } from '../../components/Dialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Field, TextAreaField } from '../../components/Field'
+import { ImageUrlField } from '../../components/ImageUrlField'
 import { Pagination } from '../../components/Pagination'
+import { Photo } from '../../components/Photo'
+import { toImageUrl } from '../../components/imageUrl'
 import { PageSpinner } from '../auth/RequireRole'
 import { applyServerErrors } from '../auth/applyServerErrors'
 import { PAGE_SIZE, useAdminRestaurants, useAdminUsers, useAssignManager, useCreateRestaurant, useUpdateRestaurant, type RestaurantFilters } from './queries'
@@ -73,7 +76,9 @@ export function AdminRestaurantsPage() {
             {restaurants.data.items.map((r) => (
               <li key={r.id} className={`rounded-2xl border bg-white p-5 shadow-sm ${r.is_active ? 'border-stone-200' : 'border-dashed border-stone-300 bg-stone-50'}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
+                  <div className="flex gap-4">
+                    <Photo src={r.image_url} alt="" hint={`${r.name} ${r.cuisine}`} className={`size-16 shrink-0 rounded-xl ${r.is_active ? '' : 'grayscale'}`} />
+                    <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-lg font-semibold">{r.name}</h2>
                       {r.is_active ? (
@@ -85,6 +90,7 @@ export function AdminRestaurantsPage() {
                     </div>
                     <p className="text-sm text-brand-700">{r.cuisine}</p>
                     {r.description && <p className="mt-1 text-sm text-stone-600">{r.description}</p>}
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-2 text-sm">
                     <button type="button" onClick={() => setModal({ kind: 'edit', restaurant: r })} className="rounded-md px-2 py-1 font-medium text-brand-700 hover:bg-brand-50">
@@ -174,21 +180,30 @@ function RestaurantForm({ restaurant, onDone }: { restaurant?: AdminRestaurantOu
   const {
     register,
     handleSubmit,
+    control,
     setError: setFieldError,
     formState: { errors, isSubmitting },
   } = useForm<RestaurantForm>({
     resolver: zodResolver(restaurantSchema),
-    defaultValues: { name: restaurant?.name ?? '', cuisine: restaurant?.cuisine ?? '', description: restaurant?.description ?? '' },
+    defaultValues: {
+      name: restaurant?.name ?? '',
+      cuisine: restaurant?.cuisine ?? '',
+      description: restaurant?.description ?? '',
+      image_url: restaurant?.image_url ?? '',
+    },
   })
 
-  const onSubmit = handleSubmit(async (body) => {
+  const [name, imageUrl] = useWatch({ control, name: ['name', 'image_url'] })
+
+  const onSubmit = handleSubmit(async (values) => {
     setError(null)
+    const body = { ...values, image_url: toImageUrl(values.image_url) }
     try {
       if (restaurant) await update.mutateAsync({ id: restaurant.id, body })
       else await create.mutateAsync(body)
       onDone()
     } catch (e) {
-      if (!applyServerErrors(e, setFieldError, ['name', 'cuisine', 'description'])) setError(e)
+      if (!applyServerErrors(e, setFieldError, ['name', 'cuisine', 'description', 'image_url'])) setError(e)
     }
   })
 
@@ -198,6 +213,7 @@ function RestaurantForm({ restaurant, onDone }: { restaurant?: AdminRestaurantOu
       <Field label="Название" autoFocus error={errors.name?.message} {...register('name')} />
       <Field label="Кухня" placeholder="Итальянская" error={errors.cuisine?.message} {...register('cuisine')} />
       <TextAreaField label="Описание" error={errors.description?.message} {...register('description')} />
+      <ImageUrlField subject={name} value={imageUrl} error={errors.image_url?.message} {...register('image_url')} />
       {!restaurant && <p className="text-xs text-stone-500">Ресторан появится в каталоге; приём заказов включит его менеджер.</p>}
       <div className="flex justify-end gap-3">
         <button type="button" onClick={onDone} className="rounded-lg px-4 py-2.5 font-medium text-stone-600 hover:text-stone-900">

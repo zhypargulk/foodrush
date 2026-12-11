@@ -1,12 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { z } from 'zod'
 import { ApiError } from '../../api/client'
 import type { DishOut } from '../../api/types'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Field, TextAreaField } from '../../components/Field'
 import { moneyInput, parseMoney } from '../../components/formatMoney'
+import { ImageUrlField } from '../../components/ImageUrlField'
+import { toImageUrl } from '../../components/imageUrl'
 import { Switch } from '../../components/Switch'
 import { errorMessages } from '../../i18n/ru'
 import { useCreateDish, useUpdateDish } from './queries'
@@ -28,9 +30,11 @@ export function DishForm({ dish, onDone }: { dish?: DishOut; onDone: () => void 
   } = useForm<DishFormValues>({
     resolver: zodResolver(dishSchema),
     defaultValues: dish
-      ? { name: dish.name, description: dish.description, price: moneyInput(dish.price_minor), is_available: dish.is_available }
-      : { name: '', description: '', price: '', is_available: true },
+      ? { name: dish.name, description: dish.description, price: moneyInput(dish.price_minor), image_url: dish.image_url ?? '', is_available: dish.is_available }
+      : { name: '', description: '', price: '', image_url: '', is_available: true },
   })
+
+  const [name, imageUrl] = useWatch({ control, name: ['name', 'image_url'] })
 
   const onSubmit = handleSubmit(async (values) => {
     setError(null)
@@ -38,6 +42,7 @@ export function DishForm({ dish, onDone }: { dish?: DishOut; onDone: () => void 
       name: values.name,
       description: values.description,
       price_minor: parseMoney(values.price)!,
+      image_url: toImageUrl(values.image_url),
       is_available: values.is_available,
     }
     try {
@@ -49,7 +54,7 @@ export function DishForm({ dish, onDone }: { dish?: DishOut; onDone: () => void 
       if (e.code === 'DISH_NAME_TAKEN') return setFieldError('name', { message: errorMessages.DISH_NAME_TAKEN })
       // Server field names → form field names
       const fields = e.fieldErrors
-      const mapped = { name: fields.name, description: fields.description, price: fields.price_minor }
+      const mapped = { name: fields.name, description: fields.description, price: fields.price_minor, image_url: fields.image_url }
       let applied = false
       for (const [field, message] of Object.entries(mapped)) {
         if (message) {
@@ -67,6 +72,7 @@ export function DishForm({ dish, onDone }: { dish?: DishOut; onDone: () => void 
       <Field label="Название" autoFocus error={errors.name?.message} {...register('name')} />
       <TextAreaField label="Описание" error={errors.description?.message} {...register('description')} />
       <Field label="Цена, Kč" inputMode="decimal" placeholder="150" error={errors.price?.message} {...register('price')} />
+      <ImageUrlField subject={name} value={imageUrl} error={errors.image_url?.message} {...register('image_url')} />
       <Controller
         control={control}
         name="is_available"

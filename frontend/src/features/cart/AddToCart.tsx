@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { ApiError } from '../../api/client'
 import type { DishOut } from '../../api/types'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { useToast } from '../../components/toastContext'
 import { useAuth } from '../auth/AuthContext'
 import { useAddToCart, useCart } from './queries'
 import { SwitchRestaurantDialog } from './SwitchRestaurantDialog'
@@ -18,13 +19,17 @@ export function useAddToCartAction() {
   const location = useLocation()
   const cart = useCart()
   const add = useAddToCart()
+  const toast = useToast()
   const [conflict, setConflict] = useState<Conflict | null>(null)
 
   const submit = (dish: DishOut, replaceCart: boolean) =>
     add.mutate(
       { dish_id: dish.id, quantity: 1, replace_cart: replaceCart },
       {
-        onSuccess: () => setConflict(null),
+        onSuccess: () => {
+          setConflict(null)
+          toast(`«${dish.name}» в корзине`, { label: 'Открыть', to: '/cart' })
+        },
         onError: (error) => {
           if (error instanceof ApiError && error.code === 'CART_RESTAURANT_CONFLICT') {
             const current = error.details.current_restaurant as { name?: string } | undefined
@@ -38,7 +43,7 @@ export function useAddToCartAction() {
     if (auth.status === 'anonymous') {
       const next = encodeURIComponent(location.pathname)
       return (
-        <Link to={`/login?next=${next}`} className="rounded-lg border border-brand-600 px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50">
+        <Link to={`/login?next=${next}`} className="inline-flex items-center gap-1 rounded-full border-2 border-brand-600 px-4 py-1.5 text-sm font-semibold text-brand-700 transition hover:bg-brand-50">
           В корзину
         </Link>
       )
@@ -48,13 +53,18 @@ export function useAddToCartAction() {
     const pending = add.isPending && add.variables?.dish_id === dish.id
     return (
       <div className="flex items-center gap-2">
-        {inCart ? <span className="text-xs font-medium text-green-700">В корзине: {inCart}</span> : null}
+        {inCart ? (
+          <span key={inCart} className="inline-block animate-pop rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">
+            В корзине: {inCart}
+          </span>
+        ) : null}
         <button
           type="button"
           onClick={() => submit(dish, false)}
           disabled={pending}
-          className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-wait disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded-full bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-brand-700 hover:shadow-lg active:translate-y-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-wait disabled:opacity-60"
         >
+          <span aria-hidden className="text-base leading-none">+</span>
           {pending ? 'Добавляем…' : 'В корзину'}
         </button>
       </div>

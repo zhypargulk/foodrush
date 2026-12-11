@@ -488,6 +488,8 @@ export interface components {
              * @default
              */
             description: string;
+            /** Image Url */
+            image_url?: string | null;
         };
         /** AdminRestaurantOut */
         AdminRestaurantOut: {
@@ -502,6 +504,8 @@ export interface components {
             cuisine: string;
             /** Description */
             description: string;
+            /** Image Url */
+            image_url: string | null;
             /** Is Active */
             is_active: boolean;
             /** Accepting Orders */
@@ -522,6 +526,8 @@ export interface components {
             cuisine?: string | null;
             /** Description */
             description?: string | null;
+            /** Image Url */
+            image_url?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -613,6 +619,8 @@ export interface components {
             dish_id: string;
             /** Name */
             name: string;
+            /** Image Url */
+            image_url: string | null;
             /** Unit Price Minor */
             unit_price_minor: number;
             /** Quantity */
@@ -680,6 +688,8 @@ export interface components {
             description: string;
             /** Price Minor */
             price_minor: number;
+            /** Image Url */
+            image_url?: string | null;
             /**
              * Is Available
              * @default true
@@ -699,6 +709,8 @@ export interface components {
             description: string;
             /** Price Minor */
             price_minor: number;
+            /** Image Url */
+            image_url: string | null;
             /** Is Available */
             is_available: boolean;
         };
@@ -710,6 +722,8 @@ export interface components {
             description?: string | null;
             /** Price Minor */
             price_minor?: number | null;
+            /** Image Url */
+            image_url?: string | null;
             /** Is Available */
             is_available?: boolean | null;
         };
@@ -753,6 +767,8 @@ export interface components {
             cuisine: string;
             /** Description */
             description: string;
+            /** Image Url */
+            image_url: string | null;
             /** Accepting Orders */
             accepting_orders: boolean;
             /** Menu */
@@ -977,6 +993,8 @@ export interface components {
             cuisine: string;
             /** Description */
             description: string;
+            /** Image Url */
+            image_url: string | null;
             /** Accepting Orders */
             accepting_orders: boolean;
         };
@@ -993,6 +1011,8 @@ export interface components {
             cuisine: string;
             /** Description */
             description: string;
+            /** Image Url */
+            image_url: string | null;
             /** Accepting Orders */
             accepting_orders: boolean;
             /** Menu */
@@ -1017,6 +1037,8 @@ export interface components {
             description?: string | null;
             /** Cuisine */
             cuisine?: string | null;
+            /** Image Url */
+            image_url?: string | null;
             /** Accepting Orders */
             accepting_orders?: boolean | null;
         };

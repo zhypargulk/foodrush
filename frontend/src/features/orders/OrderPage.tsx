@@ -9,6 +9,7 @@ import { Money } from '../../components/Money'
 import { OrderStatusBadge } from '../../components/OrderStatusBadge'
 import { formatDateTime } from '../../components/formatDate'
 import { PageSpinner } from '../auth/RequireRole'
+import { OrderProgress } from './OrderProgress'
 import { OrderTimeline } from './OrderTimeline'
 import { useCancelOrder, useOrder } from './queries'
 import { TERMINAL } from './status'
@@ -56,18 +57,27 @@ function OrderDetails({ order }: { order: OrderOut }) {
   return (
     <>
       {justPlaced && (
-        <div role="status" className="mt-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-900">
-          Заказ <strong>{order.order_number}</strong> оформлен и оплачен. Статус обновляется автоматически.
+        <div role="status" className="mt-4 flex animate-fade-up items-center gap-3 rounded-2xl border border-green-200 bg-green-50 px-5 py-4 text-green-900">
+          <span aria-hidden className="text-2xl">
+            🎉
+          </span>
+          <span>
+            Заказ <strong>{order.order_number}</strong> оформлен и оплачен. Статус обновляется автоматически.
+          </span>
         </div>
       )}
 
       <header className="mt-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight tabular-nums">Заказ {order.order_number}</h1>
+        <h1 className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">Заказ {order.order_number}</h1>
         <OrderStatusBadge status={order.status} />
       </header>
       <p className="mt-1 text-sm text-stone-500">
         {order.restaurant.name} · <time dateTime={order.created_at}>{formatDateTime(order.created_at)}</time>
       </p>
+
+      <div className="mt-6">
+        <OrderProgress status={order.status} />
+      </div>
 
       <div className="mt-4 space-y-3">
         <ErrorBanner error={cancel.error} />

@@ -226,6 +226,15 @@ async def test_at_most_50_lines(
 # --- The cart reflects the current menu (A2, scenario F) ---
 
 
+async def test_cart_lines_carry_dish_photos(
+    client: AsyncClient, session: AsyncSession, menu: DemoMenu, headers: dict[str, str]
+) -> None:
+    menu.burger.image_url = "/images/burger.jpg"
+    await session.flush()
+    cart = await add(client, headers, menu.burger)
+    assert cart["items"][0]["image_url"] == "/images/burger.jpg"
+
+
 async def test_cart_uses_current_prices(
     client: AsyncClient, session: AsyncSession, menu: DemoMenu, headers: dict[str, str]
 ) -> None:

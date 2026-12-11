@@ -2,9 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
-import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router'
+import { createMemoryRouter, Outlet, RouterProvider, type RouteObject } from 'react-router'
 import { vi } from 'vitest'
 import { setSession } from '../api/client'
+import { ToastProvider } from '../components/Toast'
 import type { UserOut } from '../api/types'
 import { AuthContext, type AuthContextValue } from '../features/auth/AuthContext'
 
@@ -89,7 +90,9 @@ export function renderApp(
   setSession(user ? { access_token: 'token', token_type: 'bearer', user } : null)
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   const list = Array.isArray(routes) ? routes : [{ path, element: routes }]
-  const router = createMemoryRouter([...list, { path: '*', element: <p>route: other</p> }], { initialEntries: [url] })
+  // Pages get toasts like under the real Layout
+  const withToasts = [{ element: <ToastProvider><Outlet /></ToastProvider>, children: [...list, { path: '*', element: <p>route: other</p> }] }]
+  const router = createMemoryRouter(withToasts, { initialEntries: [url] })
   const value = auth ?? authValue(user)
   const result = render(
     <QueryClientProvider client={queryClient}>

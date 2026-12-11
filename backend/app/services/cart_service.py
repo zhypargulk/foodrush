@@ -38,6 +38,7 @@ class CartService:
             CartItemOut(
                 dish_id=dish.id,
                 name=dish.name,
+                image_url=dish.image_url,
                 unit_price_minor=dish.price_minor,
                 quantity=item.quantity,
                 line_total_minor=line_total(dish.price_minor, item.quantity),

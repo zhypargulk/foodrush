@@ -10,6 +10,7 @@ class RestaurantCard(BaseModel):
     name: str
     cuisine: str
     description: str
+    image_url: str | None
     accepting_orders: bool
 
 
@@ -20,6 +21,7 @@ class DishOut(BaseModel):
     name: str
     description: str
     price_minor: int
+    image_url: str | None
     is_available: bool
 
 

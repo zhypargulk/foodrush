@@ -23,6 +23,7 @@ class Restaurant(Base):
     name: Mapped[str] = mapped_column(String(120))
     cuisine: Mapped[str] = mapped_column(String(60))
     description: Mapped[str] = mapped_column(String(500), server_default="")
+    image_url: Mapped[str | None] = mapped_column(String(500))  # cover photo
     is_active: Mapped[bool] = mapped_column(server_default=true())  # admin flag
     accepting_orders: Mapped[bool] = mapped_column(server_default=false())  # manager flag
     created_at: Mapped[datetime] = created_at()
@@ -64,6 +65,7 @@ class Dish(Base):
     name: Mapped[str] = mapped_column(String(120))
     description: Mapped[str] = mapped_column(String(500), server_default="")
     price_minor: Mapped[int]
+    image_url: Mapped[str | None] = mapped_column(String(500))
     is_available: Mapped[bool] = mapped_column(server_default=true())
     deleted_at: Mapped[datetime | None]  # soft delete (A8)
     created_at: Mapped[datetime] = created_at()

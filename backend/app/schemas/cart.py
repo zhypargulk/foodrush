@@ -25,6 +25,7 @@ class CartRestaurant(BaseModel):
 class CartItemOut(BaseModel):
     dish_id: UUID
     name: str
+    image_url: str | None
     unit_price_minor: int
     quantity: int
     line_total_minor: int

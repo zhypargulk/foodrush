@@ -1,5 +1,5 @@
 import re
-from typing import Annotated, Self
+from typing import Annotated, ClassVar, Self
 
 from pydantic import (
     AfterValidator,
@@ -20,11 +20,13 @@ class InputModel(BaseModel):
 
 
 class PatchModel(InputModel):
-    """PATCH body: omitted fields stay unchanged, but none of them may be set to null."""
+    """PATCH body: omitted fields stay unchanged; only `nullable` fields may be set to null."""
+
+    nullable: ClassVar[frozenset[str]] = frozenset()
 
     @model_validator(mode="after")
     def no_nulls(self) -> Self:
-        for field in self.model_fields_set:
+        for field in self.model_fields_set - self.nullable:
             if getattr(self, field) is None:
                 raise ValueError(f"Поле {field} не может быть пустым")
         return self
@@ -49,6 +51,13 @@ Cuisine = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, 
 Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 DishName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
 PriceMinor = Annotated[int, Field(strict=True, ge=1, le=10_000_000)]  # up to 100 000 CZK
+# A photo: one of the bundled /images/... files or any https:// address (CSP allows https images)
+ImageUrl = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, max_length=500, pattern=r"^(https://|/images/)[^\s\"'<>()]+$"
+    ),
+]
 Quantity = Annotated[int, Field(strict=True, ge=1, le=50)]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 

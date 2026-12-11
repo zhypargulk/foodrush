@@ -3,6 +3,7 @@ import type { DishOut } from '../../api/types'
 import { Dialog } from '../../components/Dialog'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Money } from '../../components/Money'
+import { Photo } from '../../components/Photo'
 import { Switch } from '../../components/Switch'
 import { PageSpinner } from '../auth/RequireRole'
 import { DishForm } from './DishForm'
@@ -77,8 +78,13 @@ export function MenuPage() {
                 {dishes.data.map((dish) => (
                   <tr key={dish.id} className={dish.is_available ? '' : 'text-stone-500'}>
                     <td className="px-4 py-3">
-                      <div className={`font-medium ${dish.is_available ? 'text-stone-900' : ''}`}>{dish.name}</div>
-                      {dish.description && <div className="mt-0.5 line-clamp-1 max-w-md">{dish.description}</div>}
+                      <div className="flex items-center gap-3">
+                        <Photo src={dish.image_url} alt="" hint={dish.name} className={`size-12 shrink-0 rounded-lg ${dish.is_available ? '' : 'grayscale'}`} />
+                        <div className="min-w-0">
+                          <div className={`font-medium ${dish.is_available ? 'text-stone-900' : ''}`}>{dish.name}</div>
+                          {dish.description && <div className="mt-0.5 line-clamp-1 max-w-md">{dish.description}</div>}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Money minor={dish.price_minor} />

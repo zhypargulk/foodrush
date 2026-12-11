@@ -43,7 +43,7 @@ describe('AdminRestaurantsPage', () => {
     await user.type(within(dialog).getByLabelText('Название'), 'Taco Loco')
     await user.type(within(dialog).getByLabelText('Кухня'), 'Мексиканская')
     await user.click(within(dialog).getByRole('button', { name: 'Создать' }))
-    await waitFor(() => expect(api.sent('POST', '/admin/restaurants')[0]?.body).toEqual({ name: 'Taco Loco', cuisine: 'Мексиканская', description: '' }))
+    await waitFor(() => expect(api.sent('POST', '/admin/restaurants')[0]?.body).toEqual({ name: 'Taco Loco', cuisine: 'Мексиканская', description: '', image_url: null }))
   })
 
   it('edits a restaurant and shows server field errors', async () => {

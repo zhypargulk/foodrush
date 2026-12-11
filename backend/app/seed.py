@@ -25,6 +25,7 @@ class DemoDish(NamedTuple):
     name: str
     description: str
     price_minor: int
+    image: str | None = None  # file in frontend/public/images (see CREDITS.md there)
     is_available: bool = True
 
 
@@ -37,6 +38,7 @@ class DemoRestaurant:
     manager_email: str
     manager_name: str
     dishes: list[DemoDish]
+    cover: str | None = None
     is_active: bool = True
 
 
@@ -45,95 +47,106 @@ class DemoRestaurant:
 DEMO_RESTAURANTS = [
     DemoRestaurant(
         name="Burger Point",
+        cover="cover-burger-point",
         cuisine="Американская",
         description="Бургеры и салаты",
         accepting_orders=True,
         manager_email="manager.burger@foodrush.local",
         manager_name="Менеджер Burger Point",
         dishes=[
-            DemoDish("Бургер", "Говяжья котлета, сыр, овощи", 15000),
-            DemoDish("Салат", "Свежие овощи с заправкой", 12000),
-            DemoDish("Чизбургер", "Двойной сыр чеддер, маринованные огурцы", 17900),
-            DemoDish("Картофель фри", "Хрустящий, с морской солью", 6900),
-            DemoDish("Лимонад", "Домашний, с мятой, 0,4 л", 5900),
-            DemoDish("Милкшейк", "Ванильный, 0,4 л — временно нет", 8900, is_available=False),
+            DemoDish("Бургер", "Говяжья котлета, сыр, овощи", 15000, "burger"),
+            DemoDish("Салат", "Свежие овощи с заправкой", 12000, "salad"),
+            DemoDish("Чизбургер", "Двойной сыр чеддер, маринованные огурцы", 17900, "cheeseburger"),
+            DemoDish("Картофель фри", "Хрустящий, с морской солью", 6900, "fries"),
+            DemoDish("Лимонад", "Домашний, с мятой, 0,4 л", 5900, "lemonade"),
+            DemoDish(
+                "Милкшейк", "Ванильный, 0,4 л — временно нет", 8900, "milkshake", is_available=False
+            ),
         ],
     ),
     DemoRestaurant(
         name="Pizza Roma",
+        cover="cover-pizza-roma",
         cuisine="Итальянская",
         description="Пицца из дровяной печи",
         accepting_orders=True,
         manager_email="manager.pizza@foodrush.local",
         manager_name="Менеджер Pizza Roma",
         dishes=[
-            DemoDish("Пицца", "Маргарита, 32 см", 20000),
-            DemoDish("Пицца Пепперони", "Пепперони и моцарелла, 32 см", 23900),
-            DemoDish("Паста карбонара", "Гуанчиале, яйцо, пекорино", 21000),
-            DemoDish("Тирамису", "Классический, с маскарпоне", 11000),
+            DemoDish("Пицца", "Маргарита, 32 см", 20000, "pizza-margherita"),
+            DemoDish("Пицца Пепперони", "Пепперони и моцарелла, 32 см", 23900, "pizza-pepperoni"),
+            DemoDish("Паста карбонара", "Гуанчиале, яйцо, пекорино", 21000, "carbonara"),
+            DemoDish("Тирамису", "Классический, с маскарпоне", 11000, "tiramisu"),
         ],
     ),
     DemoRestaurant(
         name="Sushi Go",
+        cover="cover-sushi-go",
         cuisine="Японская",
         description="Роллы и супы",
         accepting_orders=False,
         manager_email="manager.sushi@foodrush.local",
         manager_name="Менеджер Sushi Go",
         dishes=[
-            DemoDish("Ролл Филадельфия", "Лосось, сливочный сыр", 25000),
-            DemoDish("Мисо-суп", "Тофу, водоросли вакаме", 8000),
+            DemoDish("Ролл Филадельфия", "Лосось, сливочный сыр", 25000, "philadelphia-roll"),
+            DemoDish("Мисо-суп", "Тофу, водоросли вакаме", 8000, "miso-soup"),
         ],
     ),
     DemoRestaurant(
         name="Pho Viet",
+        cover="cover-pho-viet",
         cuisine="Вьетнамская",
         description="Суп фо и спринг-роллы по семейным рецептам",
         accepting_orders=True,
         manager_email="manager.pho@foodrush.local",
         manager_name="Менеджер Pho Viet",
         dishes=[
-            DemoDish("Фо бо", "Говяжий бульон, рисовая лапша, зелень", 18900),
-            DemoDish("Фо га", "Куриный бульон, рисовая лапша", 17500),
-            DemoDish("Спринг-роллы", "Свежие, с креветками, 4 шт.", 12900),
-            DemoDish("Вьетнамский кофе", "Со сгущённым молоком", 6500),
+            DemoDish("Фо бо", "Говяжий бульон, рисовая лапша, зелень", 18900, "pho-bo"),
+            DemoDish("Фо га", "Куриный бульон, рисовая лапша", 17500, "pho-ga"),
+            DemoDish("Спринг-роллы", "Свежие, с креветками, 4 шт.", 12900, "spring-rolls"),
+            DemoDish("Вьетнамский кофе", "Со сгущённым молоком", 6500, "vietnamese-coffee"),
         ],
     ),
     DemoRestaurant(
         name="Curry House",
+        cover="cover-curry-house",
         cuisine="Индийская",
         description="Карри, тандыр и лепёшки наан",
         accepting_orders=True,
         manager_email="manager.curry@foodrush.local",
         manager_name="Менеджер Curry House",
         dishes=[
-            DemoDish("Курица тикка масала", "В томатно-сливочном соусе, с рисом", 22900),
-            DemoDish("Палак панир", "Шпинат и домашний сыр, с рисом", 19900),
-            DemoDish("Наан с чесноком", "Из тандыра", 4900),
-            DemoDish("Манго ласси", "0,3 л", 6900),
+            DemoDish(
+                "Курица тикка масала", "В томатно-сливочном соусе, с рисом", 22900, "tikka-masala"
+            ),
+            DemoDish("Палак панир", "Шпинат и домашний сыр, с рисом", 19900, "palak-paneer"),
+            DemoDish("Наан с чесноком", "Из тандыра", 4900, "naan"),
+            DemoDish("Манго ласси", "0,3 л", 6900, "mango-lassi"),
         ],
     ),
     DemoRestaurant(
         name="Green Bowl",
+        cover="cover-green-bowl",
         cuisine="Вегетарианская",
         description="Боулы, супы и смузи без мяса",
         accepting_orders=True,
         manager_email="manager.green@foodrush.local",
         manager_name="Менеджер Green Bowl",
         dishes=[
-            DemoDish("Будда-боул", "Киноа, нут, авокадо, тахини", 19900),
-            DemoDish("Тыквенный суп", "С кокосовым молоком", 12900),
-            DemoDish("Смузи «Ягодный»", "Клубника, банан, овсяное молоко", 8900),
+            DemoDish("Будда-боул", "Киноа, нут, авокадо, тахини", 19900, "buddha-bowl"),
+            DemoDish("Тыквенный суп", "С кокосовым молоком", 12900, "pumpkin-soup"),
+            DemoDish("Смузи «Ягодный»", "Клубника, банан, овсяное молоко", 8900, "smoothie"),
         ],
     ),
     DemoRestaurant(
         name="Old Diner",
+        cover="cover-old-diner",
         cuisine="Американская",
         description="Закрылся — пример деактивированного ресторана",
         accepting_orders=False,
         manager_email="manager.diner@foodrush.local",
         manager_name="Менеджер Old Diner",
-        dishes=[DemoDish("Хот-дог", "Классический", 9900)],
+        dishes=[DemoDish("Хот-дог", "Классический", 9900, "hot-dog")],
         is_active=False,
     ),
 ]
@@ -225,6 +238,10 @@ DEMO_ORDERS = [
 ]
 
 
+def image_path(name: str | None) -> str | None:
+    return f"/images/{name}.jpg" if name else None
+
+
 async def get_or_create_user(
     session: AsyncSession, email: str, full_name: str, password: str, role: UserRole, **extra: str
 ) -> User:
@@ -253,21 +270,35 @@ async def seed_demo(session: AsyncSession, admin: User, password: str) -> None:
                 description=data.description,
                 accepting_orders=data.accepting_orders,
                 is_active=data.is_active,
+                image_url=image_path(data.cover),
             )
             session.add(restaurant)
             await session.flush()
             logger.info("created restaurant %s", restaurant.name)
+        elif restaurant.image_url is None and data.cover:
+            restaurant.image_url = image_path(data.cover)  # databases seeded before photos existed
 
         for dish in data.dishes:
-            exists = await session.scalar(
-                select(Dish.id).where(
+            existing = await session.scalar(
+                select(Dish).where(
                     Dish.restaurant_id == restaurant.id,
                     func.lower(Dish.name) == dish.name.lower(),
                     Dish.deleted_at.is_(None),
                 )
             )
-            if exists is None:
-                session.add(Dish(restaurant_id=restaurant.id, **dish._asdict()))
+            if existing is None:
+                session.add(
+                    Dish(
+                        restaurant_id=restaurant.id,
+                        name=dish.name,
+                        description=dish.description,
+                        price_minor=dish.price_minor,
+                        image_url=image_path(dish.image),
+                        is_available=dish.is_available,
+                    )
+                )
+            elif existing.image_url is None and dish.image:
+                existing.image_url = image_path(dish.image)
 
         manager = await get_or_create_user(
             session, data.manager_email, data.manager_name, password, UserRole.MANAGER

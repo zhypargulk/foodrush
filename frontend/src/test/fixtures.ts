@@ -35,14 +35,15 @@ export const burgerPoint: RestaurantCard = {
   name: 'Burger Point',
   cuisine: 'Американская',
   description: 'Бургеры и салаты',
+  image_url: '/images/cover-burger-point.jpg',
   accepting_orders: true,
 }
-export const pizzaRoma: RestaurantCard = { id: 'r-pizza', name: 'Pizza Roma', cuisine: 'Итальянская', description: '', accepting_orders: true }
-export const sushiGo: RestaurantCard = { id: 'r-sushi', name: 'Sushi Go', cuisine: 'Японская', description: 'Роллы', accepting_orders: false }
+export const pizzaRoma: RestaurantCard = { id: 'r-pizza', name: 'Pizza Roma', cuisine: 'Итальянская', description: '', image_url: null, accepting_orders: true }
+export const sushiGo: RestaurantCard = { id: 'r-sushi', name: 'Sushi Go', cuisine: 'Японская', description: 'Роллы', image_url: null, accepting_orders: false }
 
-export const burger: DishOut = { id: 'd-burger', name: 'Бургер', description: 'Говяжья котлета', price_minor: 15000, is_available: true }
-export const salad: DishOut = { id: 'd-salad', name: 'Салат', description: '', price_minor: 12000, is_available: true }
-export const pizza: DishOut = { id: 'd-pizza', name: 'Пицца', description: '', price_minor: 20000, is_available: true }
+export const burger: DishOut = { id: 'd-burger', name: 'Бургер', description: 'Говяжья котлета', price_minor: 15000, image_url: '/images/burger.jpg', is_available: true }
+export const salad: DishOut = { id: 'd-salad', name: 'Салат', description: '', price_minor: 12000, image_url: null, is_available: true }
+export const pizza: DishOut = { id: 'd-pizza', name: 'Пицца', description: '', price_minor: 20000, image_url: null, is_available: true }
 
 export const burgerMenu: RestaurantDetail = { ...burgerPoint, menu: [burger, salad] }
 export const pizzaMenu: RestaurantDetail = { ...pizzaRoma, menu: [pizza] }
@@ -54,8 +55,8 @@ export function cart(overrides: Partial<CartOut> = {}): CartOut {
   return {
     restaurant: { id: 'r-burger', name: 'Burger Point', can_order: true },
     items: [
-      { dish_id: 'd-burger', name: 'Бургер', unit_price_minor: 15000, quantity: 2, line_total_minor: 30000, is_available: true },
-      { dish_id: 'd-salad', name: 'Салат', unit_price_minor: 12000, quantity: 1, line_total_minor: 12000, is_available: true },
+      { dish_id: 'd-burger', name: 'Бургер', image_url: '/images/burger.jpg', unit_price_minor: 15000, quantity: 2, line_total_minor: 30000, is_available: true },
+      { dish_id: 'd-salad', name: 'Салат', image_url: null, unit_price_minor: 12000, quantity: 1, line_total_minor: 12000, is_available: true },
     ],
     total_minor: 42000,
     currency: 'CZK',

@@ -123,7 +123,7 @@ describe('MenuPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Добавить' }))
 
     await waitFor(() => expect(api.sent('POST', '/manager/dishes')).toHaveLength(1))
-    expect(api.sent('POST', '/manager/dishes')[0].body).toEqual({ name: 'Картофель', description: '', price_minor: 6990, is_available: true })
+    expect(api.sent('POST', '/manager/dishes')[0].body).toEqual({ name: 'Картофель', description: '', price_minor: 6990, image_url: null, is_available: true })
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Новое блюдо' })).not.toBeInTheDocument())
   })
 
@@ -245,7 +245,7 @@ describe('RestaurantSettingsPage', () => {
     await user.type(screen.getByLabelText('Кухня'), 'Фастфуд')
     await user.click(save)
     expect(await screen.findByText('Сохранено')).toBeInTheDocument()
-    expect(api.sent('PATCH', '/manager/restaurant')[0].body).toEqual({ cuisine: 'Фастфуд', description: 'Бургеры и салаты' })
+    expect(api.sent('PATCH', '/manager/restaurant')[0].body).toEqual({ cuisine: 'Фастфуд', description: 'Бургеры и салаты', image_url: '/images/cover-burger-point.jpg' })
     expect(screen.getByRole('link', { name: 'Как видят клиенты →' })).toHaveAttribute('href', '/restaurants/r-burger')
   })
 

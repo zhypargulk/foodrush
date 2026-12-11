@@ -70,7 +70,14 @@ async def test_menu_shows_unavailable_but_not_deleted(
         ("Бургер", 15000, False),
         ("Салат", 12000, True),
     ]
-    assert set(body["menu"][0]) == {"id", "name", "description", "price_minor", "is_available"}
+    assert set(body["menu"][0]) == {
+        "id",
+        "name",
+        "description",
+        "price_minor",
+        "image_url",
+        "is_available",
+    }
 
 
 # --- Listing details ---
@@ -84,7 +91,7 @@ async def test_accepting_first_then_by_name(client: AsyncClient, session: AsyncS
     r = await client.get("/api/v1/restaurants")
     assert names(r) == ["Bravo", "Charlie", "Alpha"]
     card = r.json()["items"][0]
-    assert set(card) == {"id", "name", "cuisine", "description", "accepting_orders"}
+    assert set(card) == {"id", "name", "cuisine", "description", "image_url", "accepting_orders"}
 
 
 async def test_accepting_filter(client: AsyncClient, session: AsyncSession) -> None:

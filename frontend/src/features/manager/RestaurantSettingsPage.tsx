@@ -1,12 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router'
 import type { z } from 'zod'
 import type { ManagerRestaurant } from '../../api/types'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Field, TextAreaField } from '../../components/Field'
+import { ImageUrlField } from '../../components/ImageUrlField'
 import { Switch } from '../../components/Switch'
+import { toImageUrl } from '../../components/imageUrl'
 import { PageSpinner } from '../auth/RequireRole'
 import { applyServerErrors } from '../auth/applyServerErrors'
 import { useManagerRestaurant, useUpdateRestaurant } from './queries'
@@ -36,23 +38,26 @@ function Settings({ restaurant }: { restaurant: ManagerRestaurant }) {
   const {
     register,
     handleSubmit,
+    control,
     reset,
     setError: setFieldError,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<RestaurantForm>({
     resolver: zodResolver(restaurantSchema),
-    defaultValues: { cuisine: restaurant.cuisine, description: restaurant.description },
+    defaultValues: { cuisine: restaurant.cuisine, description: restaurant.description, image_url: restaurant.image_url ?? '' },
   })
+
+  const imageUrl = useWatch({ control, name: 'image_url' })
 
   const onSubmit = handleSubmit(async (data) => {
     setError(null)
     setSaved(false)
     try {
-      const updated = await profile.mutateAsync(data)
-      reset({ cuisine: updated.cuisine, description: updated.description })
+      const updated = await profile.mutateAsync({ ...data, image_url: toImageUrl(data.image_url) })
+      reset({ cuisine: updated.cuisine, description: updated.description, image_url: updated.image_url ?? '' })
       setSaved(true)
     } catch (e) {
-      if (!applyServerErrors(e, setFieldError, ['cuisine', 'description'])) setError(e)
+      if (!applyServerErrors(e, setFieldError, ['cuisine', 'description', 'image_url'])) setError(e)
     }
   })
 
@@ -97,6 +102,7 @@ function Settings({ restaurant }: { restaurant: ManagerRestaurant }) {
         <ErrorBanner error={error} />
         <Field label="Кухня" placeholder="Итальянская" error={errors.cuisine?.message} {...register('cuisine')} />
         <TextAreaField label="Описание" error={errors.description?.message} {...register('description')} />
+        <ImageUrlField subject={restaurant.name} value={imageUrl} error={errors.image_url?.message} {...register('image_url')} />
         <div className="flex items-center gap-4">
           <button
             type="submit"

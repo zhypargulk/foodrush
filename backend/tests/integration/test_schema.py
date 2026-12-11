@@ -209,6 +209,30 @@ async def test_seed_is_idempotent(session: AsyncSession) -> None:
     shake = await session.scalar(select(Dish).where(Dish.name == "Милкшейк"))
     assert shake is not None and shake.is_available is False
 
+    # Every demo restaurant and dish has a bundled photo
+    missing = await session.scalar(
+        select(func.count()).select_from(Dish).where(Dish.image_url.is_(None))
+    )
+    assert missing == 0
+    assert burger.image_url == "/images/burger.jpg"
+    assert sushi.image_url == "/images/cover-sushi-go.jpg"
+
+
+async def test_seed_adds_photos_to_an_older_database(session: AsyncSession) -> None:
+    """Databases seeded before photos existed get them on the next start."""
+    settings = Settings(seed_demo_password="demo12345")
+    await run_seed(session, settings)
+    burger = await session.scalar(select(Dish).where(Dish.name == "Бургер"))
+    roma = await session.scalar(select(Restaurant).where(Restaurant.name == "Pizza Roma"))
+    assert burger is not None and roma is not None
+    burger.image_url = None
+    roma.image_url = None
+    await session.flush()
+
+    await run_seed(session, settings)
+    assert burger.image_url == "/images/burger.jpg"
+    assert roma.image_url == "/images/cover-pizza-roma.jpg"
+
 
 async def test_seed_orders_follow_the_rules(session: AsyncSession) -> None:
     await run_seed(session, Settings(seed_demo_password="demo12345"))

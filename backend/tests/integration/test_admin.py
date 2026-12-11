@@ -408,3 +408,16 @@ async def test_concurrent_assignment_to_two_restaurants(
     r = await client.put(f"{ADMIN}/restaurants/{bravo.id}/managers/{manager.id}", headers=admin)
     assert r.status_code == 409
     assert error_code(r) == "MANAGER_ALREADY_ASSIGNED"
+
+
+async def test_restaurant_cover_by_admin(client: AsyncClient, admin: dict[str, str]) -> None:
+    created = await create_restaurant(client, admin, image_url="/images/cover-taco.jpg")
+    assert created["image_url"] == "/images/cover-taco.jpg"
+    r = await client.patch(
+        f"{ADMIN}/restaurants/{created['id']}", headers=admin, json={"image_url": None}
+    )
+    assert r.json()["image_url"] is None
+    r = await client.patch(
+        f"{ADMIN}/restaurants/{created['id']}", headers=admin, json={"name": None}
+    )
+    assert r.status_code == 422

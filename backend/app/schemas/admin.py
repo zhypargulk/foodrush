@@ -7,7 +7,14 @@ from pydantic import BaseModel
 from app.domain.roles import UserRole
 from app.models import Restaurant, User
 from app.schemas.auth import RegisterIn
-from app.schemas.common import Cuisine, Description, InputModel, PatchModel, RestaurantName
+from app.schemas.common import (
+    Cuisine,
+    Description,
+    ImageUrl,
+    InputModel,
+    PatchModel,
+    RestaurantName,
+)
 from app.schemas.user import RestaurantRef
 
 
@@ -15,12 +22,16 @@ class AdminRestaurantCreate(InputModel):
     name: RestaurantName
     cuisine: Cuisine
     description: Description = ""
+    image_url: ImageUrl | None = None
 
 
 class AdminRestaurantUpdate(PatchModel):
+    nullable = frozenset({"image_url"})
+
     name: RestaurantName | None = None
     cuisine: Cuisine | None = None
     description: Description | None = None
+    image_url: ImageUrl | None = None
     is_active: bool | None = None
 
 
@@ -35,6 +46,7 @@ class AdminRestaurantOut(BaseModel):
     name: str
     cuisine: str
     description: str
+    image_url: str | None
     is_active: bool
     accepting_orders: bool
     managers: list[ManagerRef]
@@ -47,6 +59,7 @@ class AdminRestaurantOut(BaseModel):
             name=restaurant.name,
             cuisine=restaurant.cuisine,
             description=restaurant.description,
+            image_url=restaurant.image_url,
             is_active=restaurant.is_active,
             accepting_orders=restaurant.accepting_orders,
             managers=[ManagerRef(id=m.id, full_name=m.full_name, email=m.email) for m in managers],

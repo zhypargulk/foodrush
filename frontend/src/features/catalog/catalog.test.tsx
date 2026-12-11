@@ -19,7 +19,8 @@ describe('CatalogPage', () => {
     expect(sushi).toHaveTextContent('Не принимает заказы')
     expect(sushi).toHaveAttribute('href', '/restaurants/r-sushi')
     expect(screen.getByRole('link', { name: /Burger Point/ })).toHaveTextContent('Принимает заказы')
-    expect(await screen.findByRole('option', { name: 'Итальянская' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Итальянская' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Все кухни' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('searches after typing stops and keeps filters in the URL', async () => {
@@ -36,8 +37,12 @@ describe('CatalogPage', () => {
     // One request for the finished word, not one per keystroke
     expect(api.sent('GET', '/restaurants?').filter((c) => c.path.includes('q='))).toHaveLength(1)
 
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'Кухня' }), 'Итальянская')
+    await user.click(await screen.findByRole('button', { name: 'Итальянская' }))
     await waitFor(() => expect(router.state.location.search).toBe('?q=roma&cuisine=%D0%98%D1%82%D0%B0%D0%BB%D1%8C%D1%8F%D0%BD%D1%81%D0%BA%D0%B0%D1%8F'))
+    expect(screen.getByRole('button', { name: 'Итальянская' })).toHaveAttribute('aria-pressed', 'true')
+    // A second click on the active chip clears the filter
+    await user.click(screen.getByRole('button', { name: 'Итальянская' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?q=roma'))
     await user.click(screen.getByRole('checkbox', { name: 'Только принимающие заказы' }))
     await waitFor(() => expect(api.calls.at(-1)?.path).toContain('accepting=true'))
   })
@@ -114,7 +119,7 @@ describe('RestaurantPage', () => {
       .get('/cart', cart())
       .on('POST', '/cart/items', (call) =>
         (call.body as { replace_cart: boolean }).replace_cart
-          ? { body: cart({ restaurant: { id: 'r-pizza', name: 'Pizza Roma', can_order: true }, items: [{ dish_id: pizza.id, name: 'Пицца', unit_price_minor: 20000, quantity: 1, line_total_minor: 20000, is_available: true }], total_minor: 20000 }) }
+          ? { body: cart({ restaurant: { id: 'r-pizza', name: 'Pizza Roma', can_order: true }, items: [{ dish_id: pizza.id, name: 'Пицца', image_url: null, unit_price_minor: 20000, quantity: 1, line_total_minor: 20000, is_available: true }], total_minor: 20000 }) }
           : apiError(409, 'CART_RESTAURANT_CONFLICT', { current_restaurant: { id: 'r-burger', name: 'Burger Point' } }),
       )
     const { user } = renderApp(restaurantRoutes, { url: '/restaurants/r-pizza', user: customer })
@@ -147,7 +152,7 @@ describe('RestaurantPage', () => {
   it('hides ordering when the restaurant is not accepting orders', async () => {
     mockApi().get('/restaurants/r-sushi', { ...sushiGo, menu: [burgerMenu.menu[0]] }).get('/cart', emptyCart)
     renderApp(restaurantRoutes, { url: '/restaurants/r-sushi', user: customer })
-    expect(await screen.findByRole('status')).toHaveTextContent('Ресторан сейчас не принимает заказы')
+    expect(await screen.findByText(/Ресторан сейчас не принимает заказы/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'В корзину' })).not.toBeInTheDocument()
   })
 

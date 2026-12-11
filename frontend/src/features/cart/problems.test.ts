@@ -6,8 +6,8 @@ import { problemText } from './problems'
 const cart: CartOut = {
   restaurant: { id: 'r1', name: 'Burger Point', can_order: false },
   items: [
-    { dish_id: 'd1', name: 'Бургер', unit_price_minor: 15000, quantity: 2, line_total_minor: 30000, is_available: true },
-    { dish_id: 'd2', name: 'Салат', unit_price_minor: 12000, quantity: 1, line_total_minor: 12000, is_available: false },
+    { dish_id: 'd1', name: 'Бургер', image_url: null, unit_price_minor: 15000, quantity: 2, line_total_minor: 30000, is_available: true },
+    { dish_id: 'd2', name: 'Салат', image_url: null, unit_price_minor: 12000, quantity: 1, line_total_minor: 12000, is_available: false },
   ],
   total_minor: 42000,
   currency: 'CZK',

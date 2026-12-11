@@ -275,3 +275,61 @@ async def test_cannot_accept_orders_when_deactivated(
     r = await client.patch(RESTAURANT, headers=headers, json={"description": "Закрыто"})
     assert r.status_code == 200
     assert r.json()["is_active"] is False
+
+
+# --- Photos ---
+
+
+async def test_dish_photo_set_shown_and_removed(
+    client: AsyncClient, restaurant: Restaurant, headers: dict[str, str]
+) -> None:
+    r = await client.post(
+        DISHES,
+        headers=headers,
+        json={"name": "Бургер", "price_minor": 15000, "image_url": "/images/burger.jpg"},
+    )
+    dish = r.json()
+    assert dish["image_url"] == "/images/burger.jpg"
+    menu = (await client.get(f"/api/v1/restaurants/{restaurant.id}")).json()["menu"]
+    assert menu[0]["image_url"] == "/images/burger.jpg"
+
+    photo = "https://example.com/photos/burger.jpg"
+    r = await client.patch(f"{DISHES}/{dish['id']}", headers=headers, json={"image_url": photo})
+    assert r.json()["image_url"] == photo
+
+    # null removes the photo; other fields still may not be null
+    r = await client.patch(f"{DISHES}/{dish['id']}", headers=headers, json={"image_url": None})
+    assert r.status_code == 200
+    assert r.json()["image_url"] is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "javascript:alert(1)",
+        "http://example.com/a.jpg",  # mixed content: https only
+        "/etc/passwd",
+        "https://example.com/a b.jpg",
+        'https://example.com/a".jpg',
+        "https://example.com/" + "a" * 500,
+    ],
+)
+async def test_unsafe_photo_urls_rejected(
+    client: AsyncClient, headers: dict[str, str], url: str
+) -> None:
+    r = await client.post(
+        DISHES, headers=headers, json={"name": "Бургер", "price_minor": 100, "image_url": url}
+    )
+    assert r.status_code == 422
+    assert "image_url" in r.json()["error"]["details"]["fields"]
+
+
+async def test_restaurant_cover_by_manager(
+    client: AsyncClient, restaurant: Restaurant, headers: dict[str, str]
+) -> None:
+    r = await client.patch(RESTAURANT, headers=headers, json={"image_url": "/images/cover.jpg"})
+    assert r.json()["image_url"] == "/images/cover.jpg"
+    card = (await client.get("/api/v1/restaurants")).json()["items"][0]
+    assert card["image_url"] == "/images/cover.jpg"
+    r = await client.patch(RESTAURANT, headers=headers, json={"image_url": None})
+    assert r.json()["image_url"] is None

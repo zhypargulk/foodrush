@@ -48,7 +48,7 @@ async function visit(path: string, user: UserOut | null) {
 
 describe('routes', () => {
   it.each([
-    ['/', null, 'Рестораны'],
+    ['/', null, 'Рестораны рядом с вами'],
     ['/restaurants/r-burger', null, 'Burger Point'],
     ['/login', null, 'Вход'],
     ['/register', null, 'Регистрация'],

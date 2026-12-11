@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { CartOut } from '../../api/types'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Money } from '../../components/Money'
+import { Photo } from '../../components/Photo'
 import { QuantityStepper } from '../../components/QuantityStepper'
 import { PageSpinner } from '../auth/RequireRole'
 import { CartSummary } from './CartSummary'
@@ -63,6 +64,7 @@ function CartContents({ cart }: { cart: CartOut }) {
         <ul className="divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-white px-5 shadow-sm">
           {cart.items.map((item) => (
             <li key={item.dish_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
+              <Photo src={item.image_url} alt="" hint={item.name} className={`size-16 shrink-0 rounded-xl ${item.is_available ? '' : 'grayscale'}`} />
               <div className="min-w-0 flex-1">
                 <p className={`font-medium ${item.is_available ? '' : 'text-stone-500 line-through'}`}>{item.name}</p>
                 {item.is_available ? (
